@@ -84,7 +84,7 @@ export function applySow(S, src, d, withSnaps) {
   else if (m.kind === 'chain' && firstMove(S)) { S.msg = note + ' (No chaining on the first move of the game.)'; endTurn(S); }
   else if (m.kind === 'chain' && S.chains < MAXCHAIN && moves(S.b, p, m.end).length) {
     S.chains++; S.chainAt = m.end;
-    S.msg = note + ' Chain! Sow that stack again in any direction, or tap it to stop.';
+    S.msg = note + ' Chain!'; // the page adds 'sow again or tap to stop' only for the player whose chain it is
   } else { S.msg = note; endTurn(S); }
   return m;
 }

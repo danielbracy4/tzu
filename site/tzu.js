@@ -161,7 +161,7 @@ if ($('board')) {
     const before = S.b, p = S.turn;
     const m = applySow(S, src, d, false);
     if (!m) { hist.pop(); return; }
-    sel = S.chainAt;
+    sel = myTurn() ? S.chainAt : null; // only the person playing gets the chained stack selected
     animate(sow(before, p, src, d, true).snaps);
   }
   function localStop() {
@@ -370,17 +370,19 @@ if ($('board')) {
 
   function statusText(human) {
     const p = S.turn, who = NAMES[p];
+    const CHAIN_HELP = ' Sow that stack again in any direction, or tap it to stop.';
     if (mode === 'online') {
       if (!OL.code) return 'Create an online game, or join one with a code.';
       if (!bothSeated()) return OL.you >= 0 ? `You're ${NAMES[OL.you]}${OL.you === 0 ? ' and move first' : ''}. Waiting for your friend to join: send them the invite link.` : 'Waiting for players…';
       if (OL.you < 0) return (S.msg ? S.msg + ' ' : '') + `You're watching. ${who} to move.`;
       if (playing) return S.msg;
       if (S.turn !== OL.you) return (S.msg ? S.msg + ' ' : '') + `Waiting for ${who}…`;
-      if (S.chainAt !== null) return S.msg;
+      if (S.chainAt !== null) return S.msg + CHAIN_HELP;
       return (S.msg ? S.msg + ' ' : '') + (sel === null ? 'Your turn: tap one of your stacks.' : 'Tap a glowing square to sow there.');
     }
-    if (playing || (S.chainAt !== null && human)) return S.msg;
-    if (!human) return (S.msg ? S.msg + ' ' : '') + `${NAMES[aiSeat]} is thinking…`;
+    if (playing) return S.msg;
+    if (S.chainAt !== null && human) return S.msg + CHAIN_HELP;
+    if (!human) return (S.msg ? S.msg + ' ' : '') + (S.chainAt !== null ? `${NAMES[aiSeat]} may sow again…` : `${NAMES[aiSeat]} is thinking…`);
     return (S.msg ? S.msg + ' ' : '') + (sel === null ? `${who}'s turn: tap one of your stacks.` : moves(S.b, p, sel).length ? `${who}: tap a glowing square to sow there.` : 'That stack has no legal move. Pick another.');
   }
 
