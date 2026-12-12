@@ -55,7 +55,13 @@ export function endTurn(S) {
   S.quiet = S.took || !low ? 0 : S.quiet + 1;
   S.took = false;
   if (!count(S.b, q)) { S.winner = p; S.why = `${NAMES[q]} has no stones left.`; return; }
-  if (count(S.b, 0) === 1 && count(S.b, 1) === 1) { S.winner = -1; S.why = 'Both sides are down to one stone.'; return; }
+  // One stone each: a draw, unless the two stones touch (in any of 8 directions). Then the player
+  // to move can still capture, so play goes on.
+  if (count(S.b, 0) === 1 && count(S.b, 1) === 1) {
+    const [a, c] = [0, 1].map(o => S.b.findIndex(x => x && x.o === o));
+    const touching = Math.max(Math.abs(Math.floor(a / N) - Math.floor(c / N)), Math.abs(a % N - c % N)) === 1;
+    if (!touching) { S.winner = -1; S.why = 'Both sides are down to one stone, with no way to reach each other.'; return; }
+  }
   if (S.quiet >= QUIET) {
     const a = count(S.b, 0), c = count(S.b, 1);
     S.winner = a === c ? -1 : a > c ? 0 : 1;

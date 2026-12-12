@@ -14,7 +14,7 @@ Players take turns, Jade first. On your turn, move one of your stacks.
 
 **Setup:** each player starts in a corner with 10 stones in stacks of 1, 2, 4, 2 and 1, the 4 in the corner. Jade takes the bottom-left and moves first; Onyx takes the top-right. The game's very first move can't chain, which balances Jade's first-move advantage.
 
-**Victory:** capture every enemy stone, or leave your opponent with no legal move. Once either side is down to 4 stones or fewer, a capture must happen within 10 moves. If not, whoever has more stones on the board wins, and equal stones is a draw. If both sides are down to one stone each, the game is a draw.
+**Victory:** capture every enemy stone, or leave your opponent with no legal move. Once either side is down to 4 stones or fewer, a capture must happen within 10 moves. If not, whoever has more stones on the board wins, and equal stones is a draw. If both sides are down to one stone each, the game is a draw, unless the two stones are touching (in any of 8 directions); then the player to move can still capture and win.
 
 ## Project layout
 
