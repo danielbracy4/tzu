@@ -1,0 +1,5 @@
+# The website lives in site/ and the online-play server in netlify/functions/.
+[build]
+  publish = "site"
+  functions = "netlify/functions"
+  command = ""

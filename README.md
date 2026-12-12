@@ -16,22 +16,29 @@ Players take turns, Jade first. On your turn, move one of your stacks.
 
 **Victory:** capture every enemy stone, or leave your opponent with no legal move. Once either side is down to 4 stones or fewer, a capture must happen within 10 moves. If not, whoever has more stones on the board wins, and equal stones is a draw.
 
-## The website
+## Project layout
 
-| Page | Contents |
+| Path | Contents |
 |---|---|
-| `index.html` | Home page with a self-playing demo game |
-| `rules.html` | Illustrated rules |
-| `play.html` | The playable game, against a friend or the computer |
-| `strategy.html` | Four strategy lessons |
-| `set.html` | How to play with a home-made set |
+| `site/index.html` | Home page with a self-playing demo game |
+| `site/rules.html` | Illustrated rules |
+| `site/play.html` | The game: against a friend on one screen, the computer, or online |
+| `site/strategy.html` | Four strategy lessons |
+| `site/set.html` | How to play with a home-made set |
+| `site/engine.js` | The rules engine, shared by the browser and the server |
+| `site/tzu.js`, `site/style.css` | Page script and styles |
+| `netlify/functions/game.mts` | Online play server: creates games, seats players, checks every move |
 
-All pages share `style.css` and `tzu.js` (the rules engine, the computer player and the game interface). There's no build step and nothing to install.
+## Online play
+
+Online games run on Netlify. A Netlify Function at `/api/game` stores each game in Netlify Blobs and checks every move with the same rules engine the browser uses, so players can only move on their turn and only make legal moves. Browsers check for the opponent's move every 1.5 seconds.
+
+To play: open **Play**, choose **Online**, click **Create a game**, and send your friend the invite link or the 5-letter code.
+
+## Deploying
+
+The site is deployed on Netlify from this repository. `netlify.toml` publishes the `site/` folder and the functions in `netlify/functions/`; there's no build step. Push to `main` and Netlify redeploys automatically.
 
 ## Run it locally
 
-Download the files and open `index.html` in a browser.
-
-## Publish with GitHub Pages
-
-In the repository, go to **Settings → Pages**, set the source to **Deploy from a branch**, choose `main` and `/ (root)`, and save. After a minute or two the site appears at `https://<your-username>.github.io/<repository-name>/`.
+Install the [Netlify CLI](https://docs.netlify.com/cli/get-started/), run `npm install`, then `netlify dev`. Opening the HTML files directly works for local and computer games, but online play needs the function running.

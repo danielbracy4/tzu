@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Play · Tzu</title>
-<meta name="claude:search" content="Play Tzu, a two-player game of sowing stones on a rosewood board, against a friend on one screen or against the computer.">
+<meta name="claude:search" content="Play Tzu, a two-player game of sowing stones on a rosewood board, against a friend on one screen, against the computer, or online with a friend on another device using a game code.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -21,7 +21,19 @@
   <div class="play">
     <div class="housing"><span class="fr t" aria-hidden="true">天</span><div class="board" id="board"></div><span class="fr b" aria-hidden="true">地</span></div>
     <div class="side">
-      <div class="ctl seg" role="group" aria-label="Opponent"><span>Onyx is played by</span><button id="vsFriend" aria-pressed="true">A friend</button><button id="vsAI" aria-pressed="false">The computer</button></div>
+      <div class="ctl seg" role="group" aria-label="Opponent"><span>Play against</span><button id="vsFriend" aria-pressed="true">A friend here</button><button id="vsAI" aria-pressed="false">The computer</button><button id="vsOnline" aria-pressed="false">Online</button></div>
+      <div id="online" class="online" hidden>
+        <div id="olStart">
+          <p>Create a game and send your friend the link, or enter the code they sent you.</p>
+          <div class="ctl"><button id="olCreate" class="go">Create a game</button></div>
+          <form id="olJoin" class="ctl"><label for="olCode">Join with a code</label><input id="olCode" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"><button type="submit">Join</button></form>
+        </div>
+        <div id="olGame" hidden>
+          <p>Game code <b id="olCodeShow" class="code"></b> · You play <b id="olYou"></b></p>
+          <div class="ctl"><button id="olCopy">Copy invite link</button><button id="olLeave">Leave game</button></div>
+        </div>
+        <p id="olMsg" class="olmsg" role="status"></p>
+      </div>
       <div class="players" id="players"></div>
       <div id="status" role="status"></div>
       <div id="clock"></div>
@@ -39,6 +51,6 @@
   <p>A game of sowing and siege for two players.</p>
   <div class="links"><a href="rules.html">Rules</a><a href="play.html">Play</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a></div>
 </div></footer>
-<script src="tzu.js"></script>
+<script type="module" src="tzu.js"></script>
 </body>
 </html>
