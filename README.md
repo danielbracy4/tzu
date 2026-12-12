@@ -33,7 +33,7 @@ Players take turns, Jade first. On your turn, move one of your stacks.
 
 Online games run on Netlify. A Netlify Function at `/api/game` stores each game in Netlify Blobs and checks every move with the same rules engine the browser uses, so players can only move on their turn and only make legal moves. Browsers check for the opponent's move every 1.5 seconds.
 
-To play: open **Play**, choose **Online**, click **Create a game**, and send your friend the invite link or the 5-letter code.
+To play: open **Play**, choose **Online**, click **Create a game**, and send your friend the invite link or the 5-letter code. Sides are assigned at random, and each rematch swaps them so the other player moves first.
 
 ## Deploying
 

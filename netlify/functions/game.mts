@@ -1,10 +1,10 @@
 // Online play for Tzu. One game = one blob in the "tzu-games" store.
 //
 //   GET  /api/game?code=ABCDE            -> current game (send x-tzu-token to learn your seat)
-//   POST /api/game {op:"create"}         -> new game; you sit as Jade
-//   POST /api/game {op:"join", code}     -> take the Onyx seat (or get your seat back)
+//   POST /api/game {op:"create"}         -> new game; you get a random side
+//   POST /api/game {op:"join", code}     -> take the open seat (or get your seat back)
 //   POST /api/game {op:"move", code, token, version, action:{type:"sow",src,d}|{type:"stop"}}
-//   POST /api/game {op:"rematch", code, token}
+//   POST /api/game {op:"rematch", code, token}  -> new game with sides swapped
 //
 // Every move is checked with the same rules engine the browser uses, so a player
 // can only move on their own turn and only make legal moves.
@@ -51,7 +51,8 @@ export default async (req: Request) => {
 
     if (body.op === "create") {
       const token = crypto.randomUUID();
-      const g: Game = { S: fresh(), v: 0, t: [token, null], last: null, created: Date.now(), updated: Date.now() };
+      const seats: (string | null)[] = crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? [null, token] : [token, null];
+      const g: Game = { S: fresh(), v: 0, t: seats, last: null, created: Date.now(), updated: Date.now() };
       for (let tries = 0; tries < 5; tries++) {
         const code = newCode();
         const { modified } = await store().setJSON(code, g, { onlyIfNew: true });
@@ -68,9 +69,10 @@ export default async (req: Request) => {
 
     if (body.op === "join") {
       if (token && g.t.includes(token)) return reply({ token, ...view(code, g, token) });
-      if (g.t[1]) return reply({ error: "This game already has two players.", ...view(code, g) }, 409);
+      const open = g.t.indexOf(null);
+      if (open < 0) return reply({ error: "This game already has two players.", ...view(code, g) }, 409);
       const t = crypto.randomUUID();
-      g.t[1] = t;
+      g.t[open] = t;
       if (!(await save(code, g, etag))) return reply({ error: "Someone else just joined. Try again." }, 409);
       return reply({ token: t, ...view(code, g, t) });
     }
@@ -80,7 +82,7 @@ export default async (req: Request) => {
 
     if (body.op === "move") {
       if (body.version !== g.v) return reply({ error: "The board changed. Refreshing.", ...view(code, g, token) }, 409);
-      if (!g.t[1]) return reply({ error: "Wait for your opponent to join.", ...view(code, g, token) }, 409);
+      if (!g.t[0] || !g.t[1]) return reply({ error: "Wait for your opponent to join.", ...view(code, g, token) }, 409);
       if (g.S.turn !== seat || g.S.winner !== null) return reply({ error: "It's not your turn.", ...view(code, g, token) }, 409);
       const a = body.action ?? {};
       const before = JSON.stringify(g.S.b);
@@ -97,6 +99,7 @@ export default async (req: Request) => {
     if (body.op === "rematch") {
       if (g.S.winner === null) return reply({ error: "The game isn't over yet." }, 409);
       g.S = fresh();
+      g.t.reverse(); // swap sides so the other player moves first
       g.v++;
       g.last = null;
       if (!(await save(code, g, etag))) return reply({ error: "Try again." }, 409);

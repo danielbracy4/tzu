@@ -64,6 +64,7 @@ if ($('demo')) {
 if ($('board')) {
   let S = fresh(), hist = [], sel = null, view = null, playing = false;
   let mode = 'local'; // 'local' | 'ai' | 'online'
+  let side = 'J', aiSeat = 1; // against the computer: your choice (J, O or R) and the computer's seat
   // Online: code, token, my seat, server version, waiting on a request, poll timer
   const OL = { code: null, token: null, you: -1, v: -1, seats: [false, false], busy: false, timer: null, err: '' };
   const API = '/api/game';
@@ -78,7 +79,9 @@ if ($('board')) {
     tick();
   }
 
-  const myTurn = () => mode === 'online' ? OL.you === S.turn && OL.seats[1] : !(mode === 'ai' && S.turn === 1);
+  const bothSeated = () => OL.seats[0] && OL.seats[1];
+  const myTurn = () => mode === 'online' ? OL.you === S.turn && bothSeated() : !(mode === 'ai' && S.turn === aiSeat);
+  const pickSides = () => { aiSeat = side === 'J' ? 1 : side === 'O' ? 0 : Math.random() < .5 ? 0 : 1; };
 
   /* local and computer moves */
   function localMove(src, d) {
@@ -94,8 +97,8 @@ if ($('board')) {
     hist.push(JSON.stringify(S)); applyStop(S); sel = null; render();
   }
   function aiTurn() {
-    if (mode !== 'ai' || S.turn !== 1 || S.winner !== null || playing) return;
-    const m = choose(S.b, 1, S.chainAt, .15);
+    if (mode !== 'ai' || S.turn !== aiSeat || S.winner !== null || playing) return;
+    const m = choose(S.b, aiSeat, S.chainAt, .15);
     if (!m) { applyStop(S); render(); return; }
     localMove(m.src, m.d);
   }
@@ -140,7 +143,7 @@ if ($('board')) {
     OL.busy = true; OL.err = ''; render();
     try {
       const { data } = await api({ op: 'create' });
-      Object.assign(OL, { code: data.code, token: data.token, you: 0, v: -1 });
+      Object.assign(OL, { code: data.code, token: data.token, you: data.you, v: -1 });
       saveSeat(); setURL(data.code); receive(data, false); startPolling();
     } catch (e) { OL.err = e.message; }
     OL.busy = false; render();
@@ -203,7 +206,7 @@ if ($('board')) {
     const p = S.turn, who = NAMES[p];
     if (mode === 'online') {
       if (!OL.code) return 'Create an online game, or join one with a code.';
-      if (!OL.seats[1]) return OL.you === 0 ? 'Waiting for your friend to join. Send them the invite link.' : 'Waiting for players…';
+      if (!bothSeated()) return OL.you >= 0 ? `You're ${NAMES[OL.you]}${OL.you === 0 ? ' and move first' : ''}. Waiting for your friend to join: send them the invite link.` : 'Waiting for players…';
       if (OL.you < 0) return (S.msg ? S.msg + ' ' : '') + `You're watching. ${who} to move.`;
       if (playing) return S.msg;
       if (S.turn !== OL.you) return (S.msg ? S.msg + ' ' : '') + `Waiting for ${who}…`;
@@ -211,7 +214,7 @@ if ($('board')) {
       return (S.msg ? S.msg + ' ' : '') + (sel === null ? 'Your turn: tap one of your stacks.' : 'Tap a glowing square to sow there.');
     }
     if (playing || (S.chainAt !== null && human)) return S.msg;
-    if (!human) return (S.msg ? S.msg + ' ' : '') + 'Onyx is thinking…';
+    if (!human) return (S.msg ? S.msg + ' ' : '') + `${NAMES[aiSeat]} is thinking…`;
     return (S.msg ? S.msg + ' ' : '') + (sel === null ? `${who}'s turn: tap one of your stacks.` : moves(S.b, p, sel).length ? `${who}: tap a glowing square to sow there.` : 'That stack has no legal move. Pick another.');
   }
 
@@ -229,7 +232,7 @@ if ($('board')) {
       const lab = c ? `${c.n} ${NAMES[c.o]} stone${c.n > 1 ? 's' : ''}` : 'empty';
       return `<button class="${cls.join(' ')}" data-i="${i}" aria-label="Row ${Math.floor(i / N) + 1}, column ${i % N + 1}: ${lab}${m ? ', move ' + DIRS[m.d][2] : ''}">${discs(c)}${extra}</button>`;
     }).join('');
-    const tag = q => mode === 'ai' && q === 1 ? ' (computer)' : mode === 'online' && OL.code ? (q === OL.you ? ' (you)' : OL.seats[q] ? '' : ' (open seat)') : '';
+    const tag = q => mode === 'ai' ? (q === aiSeat ? ' (computer)' : ' (you)') : mode === 'online' && OL.code ? (q === OL.you ? ' (you)' : OL.seats[q] ? '' : ' (open seat)') : '';
     $('players').innerHTML = [0, 1].map(q => { const n = count(b, q); return `<div class="pl${S.winner === null && p === q ? ' act' : ''}"><h3><span class="chip p${q}"></span>${NAMES[q]}<small style="display:inline;margin:0 0 0 6px">${tag(q)}</small></h3><small>${n} stone${n === 1 ? '' : 's'} on board<br>${S.cap[q]} captured</small></div>`; }).join('');
     const left = QUIET - S.quiet, lowNow = Math.min(count(S.b, 0), count(S.b, 1)) <= LOW;
     $('clock').textContent = S.winner === null && lowNow ? `Endgame countdown: ${left} move${left === 1 ? '' : 's'} left without a capture, then most stones wins.` : '';
@@ -254,22 +257,26 @@ if ($('board')) {
     $('reset').textContent = online ? 'Rematch' : 'New game';
     $('reset').hidden = online && !(OL.code && OL.you >= 0 && S.winner !== null);
     ['vsFriend', 'vsAI', 'vsOnline'].forEach((id, k) => $(id).setAttribute('aria-pressed', mode === ['local', 'ai', 'online'][k]));
-    if (mode === 'ai' && p === 1 && S.winner === null && !playing) setTimeout(aiTurn, 650);
+    $('sideRow').hidden = mode !== 'ai';
+    ['sideJ', 'sideO', 'sideR'].forEach((id, k) => $(id).setAttribute('aria-pressed', side === 'JOR'[k]));
+    if (mode === 'ai' && p === aiSeat && S.winner === null && !playing) setTimeout(aiTurn, 650);
   }
 
   function setMode(m) {
     if (mode === 'online' && m !== 'online' && OL.code) olLeave();
-    mode = m; S = fresh(); hist = []; sel = null; OL.err = ''; render();
+    mode = m; S = fresh(); hist = []; sel = null; OL.err = ''; pickSides(); render();
   }
 
   $('board').addEventListener('click', e => { const c = e.target.closest('.cell'); if (c) click(+c.dataset.i); });
   $('stop').addEventListener('click', stopChain);
   $('undo').addEventListener('click', () => {
     if (!hist.length || playing) return;
-    do S = JSON.parse(hist.pop()); while (mode === 'ai' && S.turn === 1 && hist.length);
+    do S = JSON.parse(hist.pop()); while (mode === 'ai' && S.turn === aiSeat && hist.length);
     sel = S.chainAt; render();
   });
-  $('reset').addEventListener('click', () => { if (playing) return; if (mode === 'online') olRematch(); else { S = fresh(); hist = []; sel = null; render(); } });
+  const newGame = () => { S = fresh(); hist = []; sel = null; pickSides(); render(); };
+  $('reset').addEventListener('click', () => { if (playing) return; if (mode === 'online') olRematch(); else newGame(); });
+  ['sideJ', 'sideO', 'sideR'].forEach((id, k) => $(id).addEventListener('click', () => { if (playing) return; side = 'JOR'[k]; newGame(); }));
   $('vsFriend').addEventListener('click', () => setMode('local'));
   $('vsAI').addEventListener('click', () => setMode('ai'));
   $('vsOnline').addEventListener('click', () => setMode('online'));
