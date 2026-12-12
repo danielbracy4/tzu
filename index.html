@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tzu</title>
+<meta name="claude:search" content="Website for Tzu, a two-player strategy board game of sowing stones on a 6 by 6 board, styled like an old Chinese game set in red lacquer, rosewood and gold with jade and onyx stones. It has a self-playing demo, illustrated rules, a playable game against a friend or the computer, strategy tips and instructions for playing with a home-made set. Like mancala on a chessboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Main"><div class="wrap">
+  <a class="brand" href="index.html"><span class="seal" aria-hidden="true">子</span>Tzu</a>
+  <div class="links"><a href="rules.html">Rules</a><a href="play.html">Play</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a></div>
+</div></nav>
+<main>
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <h1>Tzu</h1>
+      <p class="tag">Sow. Chain. Take.</p>
+      <p class="lede">Two armies of stones on one board. Three rules you can learn in a minute, and plenty of counting to master. Mancala's sowing set loose on a battlefield, in the spirit of Sun Tzu.</p>
+      <div class="cta"><a class="btn go" href="play.html">Play now</a><a class="btn" href="rules.html">Learn the rules</a></div>
+      <p class="facts">2 players · about 15 minutes · play here or with any stones at home</p>
+    </div>
+    <div>
+      <div class="housing"><span class="fr t" aria-hidden="true">天</span><div class="board" id="demo" aria-label="A demo game playing itself"></div><span class="fr b" aria-hidden="true">地</span></div>
+      <p class="demo-cap">A demo game, played by the computer against itself</p>
+    </div>
+  </div>
+  <svg class="mtn" viewBox="0 0 1200 260" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 260V150l90-50 70 30 110-90 90 70 60-25 120 95 100-80 80 40 140-110 110 85 70-30 160 100V260z" fill="#000" opacity=".14"/>
+    <path d="M0 260V200l130-55 100 45 140-70 120 80 90-35 150 60 110-50 120 45 140-65 100 40V260z" fill="#000" opacity=".2"/>
+    <path d="M0 260V235c200-30 400 10 600-8s400-25 600 5V260z" fill="var(--lac)"/>
+  </svg>
+</header>
+<section class="dark" id="game"><div class="wrap story">
+  <div>
+    <h2>Mancala's counting. Chess's battlefield.</h2>
+    <p>In mancala, you scoop up a pit of stones and drop them one by one, and the art is knowing exactly where the last one will fall. Tzu takes that idea off the row of pits and puts it on an open square board, where every stack is a squad of soldiers.</p>
+    <p>Stacks march in eight directions, link up into chain reactions, and capture by landing with perfect precision. The bigger a stack, the further it reaches, but a stack that grows too tall can be stranded. It's a game of patience, position and surprise, the qualities Sun Tzu prized most.</p>
+  </div>
+  <div class="nums">
+    <div><b>6×6</b><span>squares on the board</span></div>
+    <div><b>12</b><span>stones for each player</span></div>
+    <div><b>3</b><span>rules to learn</span></div>
+  </div>
+</div></section>
+<section class="next"><div class="wrap">
+  <h2>Where to begin</h2>
+  <div class="go3">
+    <a href="rules.html"><span class="k" aria-hidden="true">法</span><b>Learn the rules</b><span>Three precepts, with pictures. One minute.</span></a>
+    <a href="play.html"><span class="k" aria-hidden="true">弈</span><b>Play a game</b><span>Against a friend on one screen, or the computer.</span></a>
+    <a href="strategy.html"><span class="k" aria-hidden="true">兵</span><b>Study strategy</b><span>Four lessons in the spirit of Sun Tzu.</span></a>
+  </div>
+</div></section>
+
+</main>
+<footer><div class="wrap">
+  <a class="brand" href="index.html"><span class="seal" aria-hidden="true">子</span>Tzu</a>
+  <p>A game of sowing and siege for two players.</p>
+  <div class="links"><a href="rules.html">Rules</a><a href="play.html">Play</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a></div>
+</div></footer>
+<script src="tzu.js"></script>
+</body>
+</html>

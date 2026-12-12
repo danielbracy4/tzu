@@ -1,0 +1,148 @@
+:root{color-scheme:light dark;--red:light-dark(#8e1d14,#4a0f0a);--lac:light-dark(#1d0b07,#120504);--paper:light-dark(#f4e7cc,#dccaa6);--ink:#f7ebd3;--dark:#2a0a07;--soft:#e9c7a6;--gold:#e3ad42;--cin:#c8321f;--jade:#dbead3;--wood:#5c2b18;--wood2:#2a110a;--well:#3d1a0e;--chain:#5fa585}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--red);color:var(--ink);font:17px/1.65 'Noto Serif SC',Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-family:'Ma Shan Zheng','Noto Serif SC',serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:clamp(36px,6vw,52px);color:var(--gold)}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+section{padding:clamp(56px,9vw,96px) 0}
+.btn,button{font:600 16px/1 'Noto Serif SC',serif;min-height:46px;padding:0 20px;border-radius:4px;border:2px solid var(--gold);background:var(--lac);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;touch-action:manipulation}
+.btn.go,button.go{background:var(--gold);color:var(--dark)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+
+nav{background:var(--lac);border-bottom:2px solid var(--gold);z-index:20}
+@media(min-width:900px){nav{position:sticky;top:0}}
+nav .wrap{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:400 32px/1 'Ma Shan Zheng',serif;color:var(--gold);margin-right:auto}
+.seal{display:inline-grid;place-items:center;width:42px;height:42px;background:var(--paper);color:var(--cin);font:400 30px/1 'Ma Shan Zheng',serif;border-radius:5px;box-shadow:inset 0 0 0 2px var(--cin),inset 0 0 0 4px var(--paper),inset 0 0 0 5px var(--cin);transform:rotate(-4deg);flex:none}
+nav .links{display:flex;gap:4px 18px;overflow-x:auto;scrollbar-width:none}
+nav .links a{flex:none;text-decoration:none;color:var(--soft);font-weight:600;padding:8px 0}
+nav .links a:hover{color:var(--gold)}
+
+
+.hero{position:relative;overflow:hidden;padding:clamp(40px,7vw,80px) 0 clamp(90px,12vw,140px)}
+.hero .wrap{position:relative;z-index:1;display:grid;gap:clamp(28px,5vw,56px);grid-template-columns:minmax(0,1fr);align-items:center}
+@media(min-width:900px){.hero .wrap{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
+.hero h1{font-size:clamp(96px,18vw,200px);color:var(--gold);text-shadow:0 4px 0 rgba(0,0,0,.25)}
+.hero .tag{font:400 clamp(26px,4vw,36px)/1.2 'Ma Shan Zheng',serif;color:var(--paper);margin:6px 0 18px}
+.hero p.lede{font-size:clamp(17px,2vw,20px);max-width:34em;margin:0 0 24px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px}
+.hero .facts{margin-top:22px;color:var(--soft);font-size:15px}
+.mtn{position:absolute;left:0;right:0;bottom:0;width:100%;height:clamp(120px,22vw,260px);z-index:0}
+.demo-cap{text-align:center;color:var(--soft);font-size:14px;margin-top:10px;font-style:italic}
+.housing{position:relative;background:radial-gradient(ellipse at 30% 20%,#7a3a20,transparent 60%),linear-gradient(160deg,var(--wood),var(--wood2));border-radius:10px;padding:clamp(22px,4.5vw,34px);box-shadow:0 18px 36px rgba(0,0,0,.45),inset 0 0 0 3px var(--gold),inset 0 0 0 7px var(--wood2),inset 0 0 0 8px rgba(227,173,66,.6)}
+.fr{position:absolute;left:50%;transform:translateX(-50%);font:400 clamp(14px,2.6vw,20px)/1 'Ma Shan Zheng',serif;color:var(--gold);opacity:.85;pointer-events:none}
+.fr.t{top:clamp(4px,1vw,8px)}.fr.b{bottom:clamp(4px,1vw,8px)}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,1.2vw,9px);aspect-ratio:1}
+.cell{position:relative;border-radius:50%;background:radial-gradient(circle at 50% 38%,var(--well) 0 55%,#1a0905 100%);box-shadow:inset 0 5px 10px rgba(0,0,0,.6),0 1px 0 rgba(227,173,66,.25);border:0;padding:0;min-height:0;font:inherit;color:inherit;aspect-ratio:1}
+button.cell{cursor:pointer;display:block}
+.cell.own::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px dashed rgba(227,173,66,.75)}
+.cell.sel::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:4px solid var(--gold)}
+.cell.tgt{outline:4px solid var(--gold);outline-offset:1px;animation:pulse 1.2s ease-in-out infinite}
+.cell.last{filter:brightness(1.25)}
+.cell.hi{filter:brightness(1.5);outline:3px solid var(--paper);outline-offset:1px}
+@keyframes pulse{50%{outline-offset:4px}}
+.cell .ar{position:absolute;left:24%;top:24%;width:52%;height:52%;border-radius:50%;display:grid;place-items:center;font:700 clamp(15px,3.4vw,24px)/1 'Noto Serif SC',serif;background:var(--gold);color:var(--dark);box-shadow:0 2px 6px rgba(0,0,0,.4);pointer-events:none;z-index:2}
+.cell .tg{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);font:700 12px/1 'Noto Serif SC',serif;padding:3px 7px;border-radius:3px;background:var(--cin);color:#fff;z-index:3;white-space:nowrap}
+.cell .tg.ch{background:var(--chain)}
+.d{position:absolute;left:19%;width:62%;height:24%;border-radius:50%;box-shadow:0 3px 0 rgba(0,0,0,.5)}
+.d.p0{background:radial-gradient(circle at 38% 28%,#f4fbef,var(--jade) 40%,#8fb38a 85%,#6c9168)}
+.d.p1{background:radial-gradient(circle at 38% 28%,#8a8a90,#3a3a3e 45%,#0b0b0c);box-shadow:0 3px 0 rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,240,210,.35)}
+.h{position:absolute;top:0;right:0;font:700 clamp(10px,2.2vw,13px)/1 'Noto Serif SC',serif;background:var(--paper);color:var(--cin);border-radius:99px;padding:3px 6px;z-index:3}
+
+
+.dark{background:var(--lac)}
+.story{display:grid;gap:clamp(28px,5vw,60px);grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.story{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center}}
+.story p{max-width:36em}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.nums div{border-top:3px solid var(--gold);padding-top:10px}
+.nums b{display:block;font:400 clamp(44px,7vw,72px)/1 'Ma Shan Zheng',serif;color:var(--gold)}
+.nums span{color:var(--soft);font-size:15px}
+
+
+.paper{background:var(--paper);color:var(--dark)}
+.paper h2{color:var(--cin)}
+.rules-grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);margin-top:28px}
+@media(min-width:760px){.rules-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rule{display:grid;grid-template-columns:56px minmax(0,1fr);gap:16px;align-items:start;padding:20px 0;border-top:2px solid rgba(42,10,7,.2)}
+.rule .k{width:56px;height:56px;display:grid;place-items:center;background:var(--cin);color:var(--paper);font:400 40px/1 'Ma Shan Zheng',serif;border-radius:5px}
+.rule h3{font-size:30px;color:var(--dark);margin-bottom:4px}
+.rule p{margin:0 0 12px}
+.strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.strip .row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,40px));gap:4px;background:linear-gradient(160deg,var(--wood),var(--wood2));padding:6px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--gold)}
+.strip .row .cell{width:100%}
+.strip .row .cell.m{outline:2px solid var(--gold);outline-offset:1px}
+.strip .to{font:700 20px/1 'Noto Serif SC',serif;color:var(--cin)}
+.win{margin-top:28px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.win{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.win>div{background:var(--lac);color:var(--ink);border-radius:6px;padding:20px 22px}
+.win h3{font-size:30px;color:var(--gold);margin-bottom:6px}
+.win p{margin:0 0 8px}
+.mini{max-width:260px;margin-top:10px}
+.mini .housing{padding:16px}
+.mini .board{gap:4px}
+
+
+.play{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);margin-top:24px}
+@media(min-width:900px){.play{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}}
+.side{display:grid;gap:14px}
+.players{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pl{background:#2a100b;border-radius:6px;padding:12px 14px;border:2px solid rgba(227,173,66,.3)}
+.pl.act{border-color:var(--gold)}
+.pl h3{font-size:28px;display:flex;align-items:center;gap:8px}
+.chip{width:22px;height:22px;border-radius:50%;display:inline-block;flex:none}
+.chip.p0{background:radial-gradient(circle at 38% 28%,#f4fbef,var(--jade) 40%,#8fb38a)}
+.chip.p1{background:radial-gradient(circle at 38% 28%,#8a8a90,#3a3a3e 45%,#0b0b0c);box-shadow:inset 0 0 0 1px rgba(255,240,210,.35)}
+.pl small{display:block;color:var(--soft);font-size:15px;margin-top:6px}
+#status{background:var(--paper);color:var(--dark);border-radius:4px;border-left:6px solid var(--cin);padding:14px 16px;font-weight:500}
+#status.won{background:var(--gold);border-left-color:var(--dark);font:400 30px/1.2 'Ma Shan Zheng','Noto Serif SC',serif}
+#clock{color:var(--soft);font-weight:500}#clock.warn{color:var(--gold)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl span{color:var(--soft);font-weight:600;margin-right:4px}
+.seg button{border-radius:0}.seg button:first-of-type{border-radius:4px 0 0 4px}.seg button:last-of-type{border-radius:0 4px 4px 0;margin-left:-2px}
+.seg button[aria-pressed=true]{background:var(--gold);color:var(--dark)}
+
+
+.tips{display:grid;gap:clamp(20px,3vw,32px);grid-template-columns:minmax(0,1fr);margin-top:30px}
+@media(min-width:760px){.tips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tip{display:grid;grid-template-columns:72px minmax(0,1fr);gap:18px;align-items:start}
+.tip .k{font:400 64px/1 'Ma Shan Zheng',serif;color:var(--gold);text-align:center}
+.tip h3{font-size:30px;color:var(--paper);margin-bottom:6px}
+.tip p{margin:0}
+
+
+.set{display:grid;gap:clamp(28px,5vw,56px);grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.set{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}}
+.need{list-style:none;padding:0;margin:20px 0 0}
+.need li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:14px 0;border-top:2px solid rgba(42,10,7,.2)}
+.need li b{font:400 36px/1 'Ma Shan Zheng',serif;color:var(--cin);text-align:center}
+.grid6{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;border:3px solid var(--dark);max-width:420px}
+.grid6 i{border:1px solid rgba(42,10,7,.25)}
+.grid6 i.dk{background:rgba(42,10,7,.12)}
+.grid6 i.on{background:rgba(200,50,31,.2)}
+.grid6 i.on.dk{background:rgba(200,50,31,.38)}
+.set figcaption{font-size:15px;margin-top:10px;max-width:420px}
+
+
+footer{background:var(--lac);border-top:2px solid var(--gold);padding:36px 0}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center}
+footer p{margin:0;color:var(--soft);margin-right:auto}
+footer .links{display:flex;flex-wrap:wrap;gap:6px 18px}
+footer .links a{color:var(--soft);text-decoration:none;font-weight:600}
+
+nav .links a[aria-current=page]{color:var(--gold);border-bottom:2px solid var(--gold)}
+.next{background:var(--red)}
+.go3{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);margin-top:26px}
+@media(min-width:760px){.go3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.go3 a{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto auto;column-gap:16px;align-items:center;text-decoration:none;background:var(--lac);border-radius:6px;padding:20px;border:2px solid rgba(227,173,66,.35);transition:border-color .15s,transform .15s}
+.go3 a:hover{border-color:var(--gold);transform:translateY(-2px)}
+.go3 .k{grid-row:1/3;font:400 54px/1 'Ma Shan Zheng',serif;color:var(--gold);text-align:center}
+.go3 b{font:400 28px/1.1 'Ma Shan Zheng',serif;color:var(--paper)}
+.go3 span:last-child{color:var(--soft);font-size:15px}

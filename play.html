@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play · Tzu</title>
+<meta name="claude:search" content="Play Tzu, a two-player game of sowing stones on a rosewood board, against a friend on one screen or against the computer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Main"><div class="wrap">
+  <a class="brand" href="index.html"><span class="seal" aria-hidden="true">子</span>Tzu</a>
+  <div class="links"><a href="rules.html">Rules</a><a href="play.html" aria-current="page">Play</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a></div>
+</div></nav>
+<main>
+<section class="dark" id="play"><div class="wrap">
+  <h2>Play Tzu</h2>
+  <p>Tap one of your stacks. Glowing squares show where its last stone will land, and labels warn you of a chain or a capture.</p>
+  <div class="play">
+    <div class="housing"><span class="fr t" aria-hidden="true">天</span><div class="board" id="board"></div><span class="fr b" aria-hidden="true">地</span></div>
+    <div class="side">
+      <div class="ctl seg" role="group" aria-label="Opponent"><span>Onyx is played by</span><button id="vsFriend" aria-pressed="true">A friend</button><button id="vsAI" aria-pressed="false">The computer</button></div>
+      <div class="players" id="players"></div>
+      <div id="status" role="status"></div>
+      <div id="clock"></div>
+      <div class="ctl">
+        <button id="stop" class="go" hidden>Stop chain</button>
+        <button id="undo">Undo</button>
+        <button id="reset">New game</button>
+      </div>
+    </div>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap">
+  <a class="brand" href="index.html"><span class="seal" aria-hidden="true">子</span>Tzu</a>
+  <p>A game of sowing and siege for two players.</p>
+  <div class="links"><a href="rules.html">Rules</a><a href="play.html">Play</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a></div>
+</div></footer>
+<script src="tzu.js"></script>
+</body>
+</html>

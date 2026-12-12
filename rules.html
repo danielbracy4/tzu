@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rules · Tzu</title>
+<meta name="claude:search" content="The rules of Tzu, a two-player game of sowing stones on a 6 by 6 board: sow, skip, chain and take, illustrated with small board diagrams, plus how to win and the starting setup.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Main"><div class="wrap">
+  <a class="brand" href="index.html"><span class="seal" aria-hidden="true">子</span>Tzu</a>
+  <div class="links"><a href="rules.html" aria-current="page">Rules</a><a href="play.html">Play</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a></div>
+</div></nav>
+<main>
+<section class="paper" id="rules"><div class="wrap">
+  <h2>The three precepts</h2>
+  <p style="max-width:40em">Sow, chain and take: that's the whole game, plus one detail about how sowing passes enemies. Players take turns, Jade first. On your turn you move one of your stacks.</p>
+  <div class="rules-grid">
+    <div class="rule"><span class="k" aria-hidden="true">播</span><div><h3>Sow</h3><p>Pick up one of your stacks and drop one stone per square in a straight line, in any of 8 directions. You can't sow off the board.</p><div class="strip" data-s="sow"></div></div></div>
+    <div class="rule"><span class="k" aria-hidden="true">越</span><div><h3>Skip</h3><p>While sowing, your stones hop over enemy squares, so they land only on empty squares and your own stacks. Only your last stone can land on an enemy.</p><div class="strip" data-s="skip"></div></div></div>
+    <div class="rule"><span class="k" aria-hidden="true">連</span><div><h3>Chain</h3><p>If your last stone lands on one of your own stacks, you may pick that stack up and sow again, in any direction you like. Chains can keep going.</p><div class="strip" data-s="chain"></div></div></div>
+    <div class="rule"><span class="k" aria-hidden="true">取</span><div><h3>Take</h3><p>If your last stone lands on an enemy stack, the whole stack is captured and taken off the board. Your turn ends.</p><div class="strip" data-s="take"></div></div></div>
+  </div>
+  <div class="win">
+    <div><h3>Victory</h3><p>Capture every enemy stone, or leave your opponent with no legal move.</p><p>Endgame: once either side is down to 4 stones or fewer, a capture must happen within 10 moves. If not, whoever has more stones on the board wins. Equal stones is a draw.</p></div>
+    <div><h3>Setup</h3><p>Each player starts in a corner with stacks of 1, 3, 4, 3 and 1, the 4 in the corner. Jade takes the bottom-left, Onyx the top-right.</p><div class="mini"><div class="housing"><div class="board" id="setupBoard" aria-label="Starting position"></div></div></div></div>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap">
+  <a class="brand" href="index.html"><span class="seal" aria-hidden="true">子</span>Tzu</a>
+  <p>A game of sowing and siege for two players.</p>
+  <div class="links"><a href="rules.html">Rules</a><a href="play.html">Play</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a></div>
+</div></footer>
+<script src="tzu.js"></script>
+</body>
+</html>
