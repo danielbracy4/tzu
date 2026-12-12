@@ -142,7 +142,7 @@ PAGES["rules.html"] = ("Rules", "The rules of Tzu, a two-player game of sowing s
   <div class="rules-grid">
     <div class="rule"><span class="k" aria-hidden="true">播</span><div><h3>Sow</h3><p>Pick up one of your stacks and drop one stone per square in a straight line, in any of 8 directions. You can't sow off the board.</p><div class="strip" data-s="sow"></div></div></div>
     <div class="rule"><span class="k" aria-hidden="true">越</span><div><h3>Skip</h3><p class="note">A detail of sowing</p><p>Your stones hop over enemy squares, so they land only on empty squares and your own stacks. Only your last stone can land on an enemy.</p><div class="strip" data-s="skip"></div></div></div>
-    <div class="rule"><span class="k" aria-hidden="true">連</span><div><h3>Chain</h3><p>If your last stone lands on one of your own stacks, you may pick that stack up and sow again, in any direction you like. Chains can keep going, up to 10 in one turn.</p><p class="note" style="margin-top:0">The game's very first move can't chain. This keeps things fair for Onyx.</p><div class="strip" data-s="chain"></div></div></div>
+    <div class="rule"><span class="k" aria-hidden="true">連</span><div><h3>Chain</h3><p>If your last stone lands on one of your own stacks, you may pick that stack up and sow again, in any direction you like. Chains can keep going, up to 10 in one turn. To stop a chain, tap the stack again.</p><p class="note" style="margin-top:0">The game's very first move can't chain. This keeps things fair for Onyx.</p><div class="strip" data-s="chain"></div></div></div>
     <div class="rule"><span class="k" aria-hidden="true">取</span><div><h3>Take</h3><p>If your last stone lands on an enemy stack, you capture the whole stack and take it off the board. Your turn ends.</p><div class="strip" data-s="take"></div></div></div>
   </div>
   <div class="win">
@@ -152,6 +152,7 @@ PAGES["rules.html"] = ("Rules", "The rules of Tzu, a two-player game of sowing s
         <li>Capture every enemy stone, or</li>
         <li>leave your opponent with no legal move.</li>
       </ol>
+      <p style="margin:14px 0 0;color:var(--soft)">If both sides are down to one stone each, the game is a draw.</p>
       <p style="margin:14px 0 0;color:var(--soft)">Endgame: once either side is down to 4 stones or fewer, a capture must happen within 10 moves. If not, whoever has more stones on the board wins. Equal stones is a draw.</p>
     </div>
     <div>
@@ -223,7 +224,7 @@ PAGES["play.html"] = ("Play", "Play Tzu with a friend on one screen, against the
   <div class="howto">
     <p><b>Pick a stack.</b> Your stacks have a dashed gold ring. Tap one to see where it can go.</p>
     <p><b>Pick a square.</b> Arrows show the direction. Red tags mean a capture, green a chain.</p>
-    <p><b>Chains.</b> After a chain, sow the same stack again in any direction, or press Stop chain.</p>
+    <p><b>Chains.</b> After a chain, sow the same stack again in any direction, or tap it again to stop.</p>
   </div>
 </div></section>
 </main>

@@ -55,6 +55,7 @@ export function endTurn(S) {
   S.quiet = S.took || !low ? 0 : S.quiet + 1;
   S.took = false;
   if (!count(S.b, q)) { S.winner = p; S.why = `${NAMES[q]} has no stones left.`; return; }
+  if (count(S.b, 0) === 1 && count(S.b, 1) === 1) { S.winner = -1; S.why = 'Both sides are down to one stone.'; return; }
   if (S.quiet >= QUIET) {
     const a = count(S.b, 0), c = count(S.b, 1);
     S.winner = a === c ? -1 : a > c ? 0 : 1;
@@ -83,7 +84,7 @@ export function applySow(S, src, d, withSnaps) {
   else if (m.kind === 'chain' && firstMove(S)) { S.msg = note + ' (No chaining on the first move of the game.)'; endTurn(S); }
   else if (m.kind === 'chain' && S.chains < MAXCHAIN && moves(S.b, p, m.end).length) {
     S.chains++; S.chainAt = m.end;
-    S.msg = note + ' Chain! Sow that stack again in any direction, or stop.';
+    S.msg = note + ' Chain! Sow that stack again in any direction, or tap it to stop.';
   } else { S.msg = note; endTurn(S); }
   return m;
 }

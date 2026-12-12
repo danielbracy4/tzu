@@ -359,7 +359,7 @@ if ($('board')) {
       const m = moves(S.b, p, sel).find(m => m.end === i);
       if (m) return mode === 'online' ? olSend({ type: 'sow', src: sel, d: m.d }) : localMove(sel, m.d);
     }
-    if (S.chainAt !== null) return;
+    if (S.chainAt !== null) { if (i === S.chainAt) stopChain(); return; } // tap the chained stack again to stop
     sel = c && c.o === p && sel !== i ? i : null;
     render();
   }
