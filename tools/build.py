@@ -117,7 +117,7 @@ PAGES["index.html"] = ("Home", "Tzu is a two-player strategy game of stones: thr
   </div>
   <div class="nums">
     <div><b>6×6</b><span>squares on the board</span></div>
-    <div><b>12</b><span>stones for each player</span></div>
+    <div><b>10</b><span>stones for each player</span></div>
     <div><b>3</b><span>rules to learn</span></div>
   </div>
 </div></section>
@@ -138,7 +138,7 @@ PAGES["rules.html"] = ("Rules", "The rules of Tzu, a two-player game of sowing s
   <div class="rules-grid">
     <div class="rule"><span class="k" aria-hidden="true">播</span><div><h3>Sow</h3><p>Pick up one of your stacks and drop one stone per square in a straight line, in any of 8 directions. You can't sow off the board.</p><div class="strip" data-s="sow"></div></div></div>
     <div class="rule"><span class="k" aria-hidden="true">越</span><div><h3>Skip</h3><p class="note">A detail of sowing</p><p>Your stones hop over enemy squares, so they land only on empty squares and your own stacks. Only your last stone can land on an enemy.</p><div class="strip" data-s="skip"></div></div></div>
-    <div class="rule"><span class="k" aria-hidden="true">連</span><div><h3>Chain</h3><p>If your last stone lands on one of your own stacks, you may pick that stack up and sow again, in any direction you like. Chains can keep going.</p><div class="strip" data-s="chain"></div></div></div>
+    <div class="rule"><span class="k" aria-hidden="true">連</span><div><h3>Chain</h3><p>If your last stone lands on one of your own stacks, you may pick that stack up and sow again, in any direction you like. Chains can keep going, up to 10 in one turn.</p><p class="note" style="margin-top:0">The game's very first move can't chain. This keeps things fair for Onyx.</p><div class="strip" data-s="chain"></div></div></div>
     <div class="rule"><span class="k" aria-hidden="true">取</span><div><h3>Take</h3><p>If your last stone lands on an enemy stack, you capture the whole stack and take it off the board. Your turn ends.</p><div class="strip" data-s="take"></div></div></div>
   </div>
   <div class="win">
@@ -153,7 +153,7 @@ PAGES["rules.html"] = ("Rules", "The rules of Tzu, a two-player game of sowing s
     <div>
       <h3><span aria-hidden="true">陣</span>Setup</h3>
       <div class="setup">
-        <div><p>Each player starts in a corner with stacks of 1, 3, 4, 3 and 1, the 4 in the corner.</p><p style="margin:0">Jade takes the bottom-left and moves first. Onyx takes the top-right.</p></div>
+        <div><p>Each player starts in a corner with 10 stones in stacks of 1, 2, 4, 2 and 1, the 4 in the corner.</p><p style="margin:0">Jade takes the bottom-left and moves first. Onyx takes the top-right.</p></div>
         <div class="mini"><div class="housing"><div class="board" id="setupBoard" role="img" aria-label="Starting position: Jade's stacks in the bottom-left corner, Onyx's in the top-right"></div></div></div>
       </div>
     </div>
@@ -224,15 +224,15 @@ PAGES["strategy.html"] = ("Strategy", "Four strategy lessons for Tzu in the spir
 </main>
 """)
 
-PAGES["set.html"] = ("Make a set", "How to play Tzu at home with a hand-drawn 6 by 6 grid or the middle of a chessboard and 24 stones in two colors.", pagehead(
+PAGES["set.html"] = ("Make a set", "How to play Tzu at home with a hand-drawn 6 by 6 grid or the middle of a chessboard and 20 stones in two colors.", pagehead(
     "製", "Make your own set", "Tzu needs no special equipment. You can play it on a kitchen table tonight.", "var(--paper)") + """<main>
 <section class="paper"><div class="wrap set">
   <div>
     <h2>What you need</h2>
     <ol class="need">
       <li><b>一</b><span><strong>A board of 6×6 squares.</strong> Draw one on paper, or use the middle 6×6 of a chessboard and ignore the outer ring.</span></li>
-      <li><b>二</b><span><strong>24 stones in two colors</strong>, 12 of each. Go stones, glass beads, coins (heads and tails) or buttons all work.</span></li>
-      <li><b>三</b><span><strong>Set up in opposite corners</strong> with stacks of 1, 3, 4, 3 and 1, the 4 in the corner. Then learn the <a href="rules.html">rules</a>.</span></li>
+      <li><b>二</b><span><strong>20 stones in two colors</strong>, 10 of each. Go stones, glass beads, coins (heads and tails) or buttons all work.</span></li>
+      <li><b>三</b><span><strong>Set up in opposite corners</strong> with stacks of 1, 2, 4, 2 and 1, the 4 in the corner. Then learn the <a href="rules.html">rules</a>.</span></li>
     </ol>
   </div>
   <figure><div class="grid6" id="chess" role="img" aria-label="A chessboard with the middle 6 by 6 squares shaded and both armies in their starting corners"></div><figcaption>On a chessboard, play on the shaded middle 6×6. Stones are shown in their starting places, with stack sizes.</figcaption></figure>

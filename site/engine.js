@@ -3,7 +3,7 @@
 
 export const N = 6, NAMES = ['Jade', 'Onyx'], QUIET = 10, MAXCHAIN = 10, LOW = 4;
 // Starting camp for Jade as [cell, stones]; Onyx mirrors it by rotating the board.
-export const CAMP = [[18, 1], [24, 3], [30, 4], [31, 3], [32, 1]];
+export const CAMP = [[18, 1], [24, 2], [30, 4], [31, 2], [32, 1]]; // 1-2-4-2-1, ten stones each
 export const DIRS = [[-1, 0, '↑'], [-1, 1, '↗'], [0, 1, '→'], [1, 1, '↘'], [1, 0, '↓'], [1, -1, '↙'], [0, -1, '←'], [-1, -1, '↖']];
 
 export const clone = b => b.map(c => c && { o: c.o, n: c.n });
@@ -43,11 +43,14 @@ export const moves = (b, p, src) => DIRS.map((_, d) => sow(b, p, src, d, false))
 export const allMoves = (b, p) => b.flatMap((c, i) => c && c.o === p ? moves(b, p, i) : []);
 export const hasMove = (b, p) => b.some((c, i) => c && c.o === p && moves(b, p, i).length);
 
-export const fresh = () => ({ b: startBoard(), turn: 0, cap: [0, 0], winner: null, why: '', last: [], msg: '', chainAt: null, chains: 0, took: false, quiet: 0 });
+// turns counts finished turns. The game's very first move may not chain (this balances the first-move advantage).
+export const fresh = () => ({ b: startBoard(), turn: 0, cap: [0, 0], winner: null, why: '', last: [], msg: '', chainAt: null, chains: 0, took: false, quiet: 0, turns: 0 });
+export const firstMove = S => S.turns === 0;
 
 export function endTurn(S) {
   const p = S.turn, q = 1 - p;
   S.chainAt = null; S.chains = 0;
+  if (typeof S.turns === 'number') S.turns++;
   const low = Math.min(count(S.b, 0), count(S.b, 1)) <= LOW;
   S.quiet = S.took || !low ? 0 : S.quiet + 1;
   S.took = false;
@@ -55,7 +58,7 @@ export function endTurn(S) {
   if (S.quiet >= QUIET) {
     const a = count(S.b, 0), c = count(S.b, 1);
     S.winner = a === c ? -1 : a > c ? 0 : 1;
-    S.why = `${QUIET} moves without a capture. ` + (a === c ? `Both have ${a} stones.` : `${NAMES[S.winner]} has more stones on the board (${Math.max(a, c)} to ${Math.min(a, c)}).`);
+    S.why = `${QUIET} moves without a capture. ` + (a === c ? `Both have ${a} stone${a === 1 ? '' : 's'}.` : `${NAMES[S.winner]} has more stones on the board (${Math.max(a, c)} to ${Math.min(a, c)}).`);
     return;
   }
   if (!hasMove(S.b, q)) { S.winner = p; S.why = `${NAMES[q]} has no move.`; return; }
@@ -77,6 +80,7 @@ export function applySow(S, src, d, withSnaps) {
   S.b = m.b; S.last = m.cells;
   const note = `${NAMES[p]} sowed ${DIRS[d][2]}.`;
   if (m.kind === 'cap') { S.cap[p] += m.took; S.took = true; S.msg = note + ` Captured ${m.took}!`; endTurn(S); }
+  else if (m.kind === 'chain' && firstMove(S)) { S.msg = note + ' (No chaining on the first move of the game.)'; endTurn(S); }
   else if (m.kind === 'chain' && S.chains < MAXCHAIN && moves(S.b, p, m.end).length) {
     S.chains++; S.chainAt = m.end;
     S.msg = note + ' Chain! Sow that stack again in any direction, or stop.';

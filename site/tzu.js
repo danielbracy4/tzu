@@ -1,5 +1,5 @@
 // Tzu website script: rule diagrams, the self-playing demo, and the game (local, computer and online).
-import { N, NAMES, QUIET, LOW, DIRS, count, startBoard, sow, moves, hasMove, fresh, applySow, applyStop } from './engine.js';
+import { N, NAMES, QUIET, LOW, DIRS, count, startBoard, sow, moves, hasMove, fresh, firstMove, applySow, applyStop } from './engine.js';
 import { choose } from './ai.js';
 
 const $ = id => document.getElementById(id);
@@ -259,7 +259,7 @@ if ($('board')) {
       if (live && c && c.o === p && S.chainAt === null) cls.push('own');
       if (sel === i && live) cls.push('sel');
       const m = mv.find(m => m.end === i);
-      if (m) { cls.push('tgt'); extra += `<span class="ar">${DIRS[m.d][2]}</span>` + (m.kind === 'cap' ? `<span class="tg">capture ${m.took}</span>` : m.kind === 'chain' ? '<span class="tg ch">chain</span>' : ''); }
+      if (m) { cls.push('tgt'); extra += `<span class="ar">${DIRS[m.d][2]}</span>` + (m.kind === 'cap' ? `<span class="tg">capture ${m.took}</span>` : m.kind === 'chain' && !firstMove(S) ? '<span class="tg ch">chain</span>' : ''); }
       if (!view && S.last.includes(i)) cls.push('last');
       if (view && view.hi === i) cls.push('hi');
       const lab = c ? `${c.n} ${NAMES[c.o]} stone${c.n > 1 ? 's' : ''}` : 'empty';
