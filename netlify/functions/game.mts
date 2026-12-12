@@ -1,42 +1,21 @@
-// Online play for Tzu. One game = one blob in the "tzu-games" store.
+// Online play for Tzu: everything after a game is created (see new-game.mts).
 //
-//   GET  /api/game?code=ABCDE            -> current game (send x-tzu-token to learn your seat)
-//   POST /api/game {op:"create"}         -> new game; you get a random side
-//   POST /api/game {op:"join", code}     -> take the open seat (or get your seat back)
-//   POST /api/game {op:"move", code, token, version, action:{type:"sow",src,d}|{type:"stop"}}
-//   POST /api/game {op:"rematch", code, token}  -> new game with sides swapped
+//   GET  /api/game?code=ABCDE         -> the game (send x-tzu-token to learn your seat and check in)
+//   POST /api/game {op, code, token, ...}
+//     join                            -> take the open seat (or get your seat back)
+//     move {version, action}          -> action is {type:"sow",src,d} or {type:"stop"}
+//     resign                          -> you lose
+//     offer / accept / decline        -> draw offers ("decline" also withdraws your own offer)
+//     claim                           -> win if your opponent has been gone for CLAIM_AFTER seconds
+//     rematch                         -> new game with sides swapped
 //
-// Every move is checked with the same rules engine the browser uses, so a player
-// can only move on their own turn and only make legal moves.
-import { getStore } from "@netlify/blobs";
+// Every move is checked with the same rules engine the browser uses, so a player can only
+// move on their own turn and only make legal moves.
 import type { Config } from "@netlify/functions";
-import { fresh, applySow, applyStop } from "../../site/engine.js";
+import { NAMES, applySow, applyStop, fresh } from "../../site/engine.js";
+import { away, cleanCode, load, markSeen, reply, save, view } from "../lib/games.mts";
 
-type Game = { S: any; v: number; t: (string | null)[]; last: any; created: number; updated: number };
-
-const store = () => getStore({ name: "tzu-games", consistency: "strong" });
-const reply = (data: unknown, status = 200) =>
-  Response.json(data, { status, headers: { "cache-control": "no-store" } });
-
-const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I to avoid mix-ups
-const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), (x) => CHARS[x % CHARS.length]).join("");
-const cleanCode = (c: unknown) => String(c ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
-
-function view(code: string, g: Game, token?: string | null) {
-  const seat = token ? g.t.indexOf(token) : -1;
-  return { code, state: g.S, version: g.v, seats: [!!g.t[0], !!g.t[1]], last: g.last, you: seat };
-}
-
-async function load(code: string) {
-  const entry = await store().getWithMetadata(code, { type: "json" });
-  return entry ? { g: entry.data as Game, etag: entry.etag } : null;
-}
-
-async function save(code: string, g: Game, etag: string) {
-  g.updated = Date.now();
-  const { modified } = await store().setJSON(code, g, { onlyIfMatch: etag });
-  return modified;
-}
+const CLAIM_AFTER = 120; // seconds an opponent must be gone before you can claim the win
 
 export default async (req: Request) => {
   try {
@@ -44,68 +23,90 @@ export default async (req: Request) => {
       const code = cleanCode(new URL(req.url).searchParams.get("code"));
       const found = code && (await load(code));
       if (!found) return reply({ error: "No game with that code." }, 404);
-      return reply(view(code, found.g, req.headers.get("x-tzu-token")));
+      const token = req.headers.get("x-tzu-token");
+      const seat = token ? found.g.t.indexOf(token) : -1;
+      const gone = await away(code);
+      if (seat >= 0 && (gone[seat] === null || gone[seat]! > 8)) { await markSeen(code, seat); gone[seat] = 0; }
+      return reply(view(code, found.g, token, gone));
     }
 
     const body = await req.json().catch(() => ({}));
-
-    if (body.op === "create") {
-      const token = crypto.randomUUID();
-      const seats: (string | null)[] = crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? [null, token] : [token, null];
-      const g: Game = { S: fresh(), v: 0, t: seats, last: null, created: Date.now(), updated: Date.now() };
-      for (let tries = 0; tries < 5; tries++) {
-        const code = newCode();
-        const { modified } = await store().setJSON(code, g, { onlyIfNew: true });
-        if (modified) return reply({ token, ...view(code, g, token) });
-      }
-      return reply({ error: "Couldn't create a game. Please try again." }, 500);
-    }
-
     const code = cleanCode(body.code);
     const found = code && (await load(code));
     if (!found) return reply({ error: "No game with that code." }, 404);
     const { g, etag } = found;
     const token: string | null = typeof body.token === "string" ? body.token : null;
+    const respond = async (status = 200, extra = {}) => reply({ ...extra, ...view(code, g, token, await away(code)) }, status);
+    const commit = async () => {
+      g.v++;
+      if (!(await save(code, g, etag))) return reply({ error: "The board changed. Try again." }, 409);
+      return respond();
+    };
 
     if (body.op === "join") {
-      if (token && g.t.includes(token)) return reply({ token, ...view(code, g, token) });
+      if (token && g.t.includes(token)) { await markSeen(code, g.t.indexOf(token)); return respond(200, { token }); }
       const open = g.t.indexOf(null);
-      if (open < 0) return reply({ error: "This game already has two players.", ...view(code, g) }, 409);
+      if (open < 0) return respond(409, { error: "This game already has two players." });
       const t = crypto.randomUUID();
       g.t[open] = t;
       if (!(await save(code, g, etag))) return reply({ error: "Someone else just joined. Try again." }, 409);
-      return reply({ token: t, ...view(code, g, t) });
+      await markSeen(code, open);
+      return reply({ token: t, ...view(code, g, t, await away(code)) });
     }
 
     const seat = token ? g.t.indexOf(token) : -1;
     if (seat < 0) return reply({ error: "You're not a player in this game." }, 403);
+    const other = 1 - seat;
+    const playing = g.S.winner === null && !!g.t[0] && !!g.t[1];
 
-    if (body.op === "move") {
-      if (body.version !== g.v) return reply({ error: "The board changed. Refreshing.", ...view(code, g, token) }, 409);
-      if (!g.t[0] || !g.t[1]) return reply({ error: "Wait for your opponent to join.", ...view(code, g, token) }, 409);
-      if (g.S.turn !== seat || g.S.winner !== null) return reply({ error: "It's not your turn.", ...view(code, g, token) }, 409);
-      const a = body.action ?? {};
-      const before = JSON.stringify(g.S.b);
-      let ok = false;
-      if (a.type === "sow") ok = !!applySow(g.S, a.src, a.d, false);
-      else if (a.type === "stop") ok = applyStop(g.S);
-      if (!ok) return reply({ error: "That move isn't allowed." }, 400);
-      g.v++;
-      g.last = a.type === "sow" ? { type: "sow", src: a.src, d: a.d, p: seat, v: g.v, before: JSON.parse(before) } : { type: "stop", p: seat, v: g.v };
-      if (!(await save(code, g, etag))) return reply({ error: "The board changed. Refreshing." }, 409);
-      return reply(view(code, g, token));
+    switch (body.op) {
+      case "move": {
+        if (body.version !== g.v) return respond(409, { error: "The board changed. Refreshing." });
+        if (!playing) return respond(409, { error: g.S.winner === null ? "Wait for your opponent to join." : "The game is over." });
+        if (g.S.turn !== seat) return respond(409, { error: "It's not your turn." });
+        const a = body.action ?? {};
+        const before = JSON.parse(JSON.stringify(g.S.b));
+        const ok = a.type === "sow" ? !!applySow(g.S, a.src, a.d, false) : a.type === "stop" ? applyStop(g.S) : false;
+        if (!ok) return reply({ error: "That move isn't allowed." }, 400);
+        g.last = a.type === "sow" ? { type: "sow", src: a.src, d: a.d, p: seat, v: g.v + 1, before } : { type: "stop", p: seat, v: g.v + 1 };
+        g.offer = null; // making a move cancels any draw offer
+        return commit();
+      }
+      case "resign":
+        if (!playing) return respond(409, { error: "There's no game in progress." });
+        Object.assign(g.S, { winner: other, why: `${NAMES[seat]} resigned.`, chainAt: null, msg: "" });
+        g.offer = null; g.last = null;
+        return commit();
+      case "offer":
+        if (!playing) return respond(409, { error: "There's no game in progress." });
+        if (g.offer === other) { Object.assign(g.S, { winner: -1, why: "Both players agreed.", chainAt: null, msg: "" }); g.offer = null; g.last = null; return commit(); }
+        if (g.offer === seat) return respond();
+        g.offer = seat;
+        return commit();
+      case "accept":
+        if (!playing || g.offer !== other) return respond(409, { error: "There's no draw offer to accept." });
+        Object.assign(g.S, { winner: -1, why: "Both players agreed.", chainAt: null, msg: "" });
+        g.offer = null; g.last = null;
+        return commit();
+      case "decline":
+        if (g.offer === null) return respond();
+        g.offer = null;
+        return commit();
+      case "claim": {
+        const gone = (await away(code))[other];
+        if (!playing) return respond(409, { error: "There's no game in progress." });
+        if (gone === null || gone < CLAIM_AFTER) return respond(409, { error: "Your opponent is still here." });
+        Object.assign(g.S, { winner: seat, why: `${NAMES[other]} left the game.`, chainAt: null, msg: "" });
+        g.offer = null; g.last = null;
+        return commit();
+      }
+      case "rematch":
+        if (g.S.winner === null) return respond(409, { error: "The game isn't over yet." });
+        g.S = fresh();
+        g.t.reverse(); // swap sides so the other player moves first
+        g.offer = null; g.last = null;
+        return commit();
     }
-
-    if (body.op === "rematch") {
-      if (g.S.winner === null) return reply({ error: "The game isn't over yet." }, 409);
-      g.S = fresh();
-      g.t.reverse(); // swap sides so the other player moves first
-      g.v++;
-      g.last = null;
-      if (!(await save(code, g, etag))) return reply({ error: "Try again." }, 409);
-      return reply(view(code, g, token));
-    }
-
     return reply({ error: "Unknown request." }, 400);
   } catch (err) {
     console.error(err);
@@ -113,4 +114,9 @@ export default async (req: Request) => {
   }
 };
 
-export const config: Config = { path: "/api/game", method: ["GET", "POST"] };
+// Polling is frequent (every 1.5 s per player), so this limit is generous; it only stops floods.
+export const config: Config = {
+  path: "/api/game",
+  method: ["GET", "POST"],
+  rateLimit: { windowLimit: 300, windowSize: 60, aggregateBy: ["ip", "domain"] },
+};

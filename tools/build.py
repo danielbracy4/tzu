@@ -32,7 +32,11 @@ def head(file, title, desc):
 <meta property="og:title" content="{full}">
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{url}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="{BASE}og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tzu: a rosewood game board with jade and onyx stones, and the words Sow. Chain. Take.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{FAVICON}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -81,7 +85,7 @@ def pagehead(big, title, intro, fill, compact=False):
 FOOTER = """<footer><div class="wrap">
   <a class="brand" href="index.html" aria-label="Tzu home"><span class="seal" aria-hidden="true">子</span>Tzu</a>
   <p class="tagline">A game of sowing and siege for two players.</p>
-  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="play.html">Play</a></div>
+  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="play.html">Play</a><a href="feedback.html">Feedback</a><a href="privacy.html">Privacy</a></div>
   <p class="fine">Quotations from <i>The Art of War</i> by Sun Tzu, translated by Lionel Giles (1910).</p>
 </div></footer>
 <script type="module" src="tzu.js"></script>
@@ -98,7 +102,7 @@ PAGES["index.html"] = ("Home", "Tzu is a two-player strategy game of stones: thr
       <h1>Tzu</h1>
       <p class="tag">Sow. Chain. Take.</p>
       <p class="lede">Two armies of stones on one board. Three rules you can learn in a minute, and plenty of counting to master. Mancala's sowing, set loose on a battlefield in the spirit of Sun Tzu.</p>
-      <div class="cta"><a class="btn go" href="play.html">Play now</a><a class="btn" href="rules.html">Learn the rules</a></div>
+      <div class="cta"><a class="btn go" href="play.html">Play now</a><a class="btn" href="play.html?learn">Learn in one minute</a></div>
       <p class="facts">2 players · about 15 minutes · online, against the computer, or at home</p>
     </div>
     <div>
@@ -158,7 +162,7 @@ PAGES["rules.html"] = ("Rules", "The rules of Tzu, a two-player game of sowing s
       </div>
     </div>
   </div>
-  <p style="margin:36px 0 0"><a class="btn go" href="play.html" style="color:var(--dark)">Ready? Play a game</a></p>
+  <p style="margin:36px 0 0;display:flex;flex-wrap:wrap;gap:12px"><a class="btn go" href="play.html?learn" style="color:var(--dark)">Try the one-minute lesson</a><a class="btn" href="play.html" style="color:var(--ink)">Play a game</a></p>
 </div></section>
 </main>
 """)
@@ -169,8 +173,16 @@ PAGES["play.html"] = ("Play", "Play Tzu with a friend on one screen, against the
   <div class="play">
     <div class="housing"><span class="fr t" aria-hidden="true">天</span><div class="board" id="board"></div><span class="fr b" aria-hidden="true">地</span></div>
     <div class="modes panel">
-      <p class="lab" id="oppLab">Opponent</p>
-      <div class="seg" role="group" aria-labelledby="oppLab"><button id="vsFriend" aria-pressed="true">Friend here</button><button id="vsAI" aria-pressed="false">Computer</button><button id="vsOnline" aria-pressed="false">Online</button></div>
+      <button id="learnBtn" class="learn">New to Tzu? Learn in one minute</button>
+      <div id="tutBox" class="tut" hidden>
+        <div class="dots" id="tutDots" aria-hidden="true"></div>
+        <p class="lab" id="tutStep"></p>
+        <div class="row2"><button id="tutNext" class="go" hidden>Next lesson</button><button id="tutExit">Exit lesson</button></div>
+      </div>
+      <div id="oppRow">
+        <p class="lab" id="oppLab" style="margin-bottom:8px">Opponent</p>
+        <div class="seg" role="group" aria-labelledby="oppLab"><button id="vsFriend" aria-pressed="true">Friend here</button><button id="vsAI" aria-pressed="false">Computer</button><button id="vsOnline" aria-pressed="false">Online</button></div>
+      </div>
       <div id="sideRow" hidden>
         <p class="lab" id="sideLab" style="margin-bottom:8px">You play</p>
         <div class="seg" role="group" aria-labelledby="sideLab"><button id="sideJ">Jade · first</button><button id="sideO">Onyx</button><button id="sideR">Random</button></div>
@@ -188,6 +200,13 @@ PAGES["play.html"] = ("Play", "Play Tzu with a friend on one screen, against the
         </div>
         <div id="olGame" class="online" hidden>
           <p>Game code <b id="olCodeShow" class="code"></b> · You play <b id="olYou"></b></p>
+          <p id="olPresence" class="presence" role="status" hidden></p>
+          <p id="olOfferMsg" class="offer" role="status" hidden></p>
+          <div class="row2">
+            <button id="olAccept" class="go" hidden>Accept draw</button><button id="olDecline" hidden>Decline</button><button id="olWithdraw" hidden>Withdraw offer</button>
+            <button id="olClaim" class="go" hidden>Claim the win</button>
+            <button id="olOffer" hidden>Offer a draw</button><button id="olResign" hidden>Resign</button>
+          </div>
           <div class="row2"><button id="olCopy">Copy invite link</button><button id="olLeave">Leave game</button></div>
         </div>
         <p id="olMsg" class="olmsg" role="status"></p>
@@ -195,7 +214,7 @@ PAGES["play.html"] = ("Play", "Play Tzu with a friend on one screen, against the
     </div>
     <div class="statusbox"><div id="status" role="status"></div><div id="clock"></div></div>
     <div class="players" id="players"></div>
-    <div class="actions">
+    <div class="actions" id="actions">
       <button id="stop" class="go" hidden>Stop chain</button>
       <button id="undo">Undo</button>
       <button id="reset">New game</button>
@@ -240,6 +259,46 @@ PAGES["set.html"] = ("Make a set", "How to play Tzu at home with a hand-drawn 6 
 </main>
 """)
 
+PAGES["feedback.html"] = ("Feedback", "Send feedback about Tzu: report a bug, suggest an idea, or ask about the rules.", pagehead(
+    "言", "Feedback", "Found a bug, have an idea, or a rule felt unclear? Tell us. Every message is read.", "var(--paper)") + """<main>
+<section class="paper"><div class="wrap fb">
+  <form name="feedback" id="feedbackForm" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/feedback">
+    <input type="hidden" name="subject" value="Tzu feedback (%{submissionId})">
+    <p class="hp"><label>Leave this empty: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+    <label for="fbKind">What's it about?</label>
+    <select id="fbKind" name="kind"><option>An idea</option><option>A bug</option><option>The rules</option><option>Something else</option></select>
+    <label for="fbMsg">Your message</label>
+    <textarea id="fbMsg" name="message" rows="7" required placeholder="What happened, or what would make Tzu better?"></textarea>
+    <label for="fbEmail">Your email <span>(optional, only if you'd like a reply)</span></label>
+    <input id="fbEmail" type="email" name="email" autocomplete="email">
+    <input type="hidden" name="page" id="fbPage" value="">
+    <div class="fbrow"><button type="submit" class="btn go">Send feedback</button><p id="fbStatus" role="status"></p></div>
+  </form>
+  <aside><h2>Good to know</h2><p>Bug reports help most when they say what you tapped, what you expected, and what happened instead. Mentioning your phone or browser helps too.</p><p>Your message is stored with Netlify, the site's host, and used only to improve the game. See the <a href="privacy.html">privacy note</a>.</p></aside>
+</div></section>
+</main>
+""")
+
+PAGES["privacy.html"] = ("Privacy", "How the Tzu website handles your information: no accounts, no cookies, no ads, and anonymous usage counts.", pagehead(
+    "私", "Privacy", "The short version: no accounts, no cookies, no ads, and nothing that follows you around the web.", "var(--paper)") + """<main>
+<section class="paper"><div class="wrap prose">
+  <h2>What the site keeps</h2>
+  <h3>In your browser</h3>
+  <p>The site saves a few small settings in your own browser's storage: the computer difficulty you chose, which Sun Tzu saying you saw last (so it doesn't repeat), and, for online games, a random code that lets you return to your seat. These never leave your device except the seat code, which is sent to the game server so it knows which side is yours. You can clear them at any time by clearing your browser's site data.</p>
+  <h3>Online games</h3>
+  <p>When you play online, the game server stores the board, the random seat codes, and when each seat was last connected (so your opponent can see if you've left). No names or accounts are involved. Games are deleted automatically 3 days after their last move.</p>
+  <h3>Usage counts</h3>
+  <p>To learn how the game is used, the site sends short anonymous event names to the server, such as "a game against the computer on Easy finished". These contain no personal information and use no cookies or identifiers.</p>
+  <h3>Feedback</h3>
+  <p>If you send feedback, your message (and your email address, if you give one) is stored by Netlify Forms and used only to read and reply to it.</p>
+  <h2>Other services</h2>
+  <p>The site is hosted by <a href="https://www.netlify.com/privacy/">Netlify</a>, which, like any web host, keeps standard server logs such as IP addresses and browser types for a limited time. The site's fonts are loaded from <a href="https://policies.google.com/privacy">Google Fonts</a>, so your browser contacts Google's servers to download them.</p>
+  <h2>Questions</h2>
+  <p>Use the <a href="feedback.html">feedback form</a> and include your email if you'd like a reply.</p>
+</div></section>
+</main>
+""")
+
 PAGES["404.html"] = ("Page not found", "This page doesn't exist on the Tzu website.", """<main>
 <section class="lost"><div class="wrap">
   <div class="big" aria-hidden="true">迷</div>
@@ -255,7 +314,7 @@ for file, (title, desc, body) in PAGES.items():
     if file == "404.html":
         # Netlify serves 404.html at any missing path, so links must be absolute
         html = html.replace('href="style.css"', 'href="/style.css"').replace('src="tzu.js"', 'src="/tzu.js"')
-        for f in ["index.html", "rules.html", "strategy.html", "set.html", "play.html"]:
+        for f in ["index.html", "rules.html", "strategy.html", "set.html", "play.html", "feedback.html", "privacy.html"]:
             html = html.replace(f'href="{f}"', f'href="/{f}"')
     (SITE / file).write_text(html, encoding="utf-8")
     print("wrote", file)

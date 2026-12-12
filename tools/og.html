@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tzu link preview</title>
+<!-- Source for site/og.png (1200×630). Rendered by tools/make-og.py with a headless browser. -->
+<link rel="stylesheet" href="../site/style.css">
+<style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+body{background:var(--red);font-family:'Noto Serif CJK SC','Noto Serif SC',serif;position:relative}
+.og{position:relative;z-index:1;display:grid;grid-template-columns:570px 470px;gap:40px;align-items:center;height:630px;padding:0 50px 0 64px}
+.og h1{font:700 190px/0.9 'Noto Serif CJK SC',serif;color:var(--gold);text-shadow:0 5px 0 rgba(0,0,0,.25);margin:10px 0 0;letter-spacing:-2px}
+.og .top{display:flex;align-items:center;gap:16px;color:var(--paper);font:600 24px/1 'Noto Serif CJK SC',serif}
+.og .seal{width:64px;height:64px;font:700 44px/1 'Noto Serif CJK SC',serif}
+.og .tag{font:600 46px/1.1 'Noto Serif CJK SC',serif;color:var(--paper);margin:18px 0 22px}
+.og p{font:400 25px/1.45 'Noto Serif CJK SC',serif;color:var(--ink);margin:0;max-width:540px}
+.og .url{margin-top:26px;font:700 26px/1 'Noto Serif CJK SC',serif;color:var(--dark);background:var(--gold);display:inline-block;padding:12px 18px;border-radius:5px}
+.og .housing{padding:28px;transform:rotate(2deg)}
+.og .fr{font:700 20px/1 'Noto Serif CJK SC',serif}
+.og .cell .tg{font-size:15px;padding:4px 8px}
+.og .h{font-size:14px}
+.og .mtn{height:110px}
+</style>
+</head>
+<body>
+<div class="og">
+  <div>
+    <div class="top"><span class="seal">子</span>A game of sowing and siege</div>
+    <h1>Tzu</h1>
+    <div class="tag">Sow. Chain. Take.</div>
+    <p>A two-player strategy game of stones. Three rules, endless counting. Play online, against the computer, or at home.</p>
+    <div class="url">playtzu.com</div>
+  </div>
+  <div class="housing"><span class="fr t">天</span><div class="board" id="b"></div><span class="fr b">地</span></div>
+</div>
+<svg class="mtn" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true" style="z-index:0">
+  <path d="M0 120V70l90-25 70 15 110-45 90 35 60-12 120 48 100-40 80 20 140-55 110 42 70-15 160 50V120z" fill="#000" opacity=".14"/>
+  <path d="M0 120V92l130-27 100 22 140-35 120 40 90-17 150 30 110-25 120 22 140-32 100 20V120z" fill="#000" opacity=".2"/>
+</svg>
+<script>
+// A mid-game position: [owner, stones] per square, '' for empty. Jade's 3 (row 4) sows up-right
+// over two empty squares and lands its last stone on Onyx's 3: a legal capture.
+const P = [
+  '', '', '', '1,3', '1,2', '1,3',
+  '', '1,1', '', '', '', '1,2',
+  '', '', '0,1', '', '1,3', '',
+  '0,3', '', '', '0,2', '', '',
+  '0,2', '', '0,1', '', '', '',
+  '0,3', '0,1', '', '', '', '',
+];
+const sel = 18, tgt = 3, path = [13, 8];
+document.getElementById('b').innerHTML = P.map((v, i) => {
+  const [o, n] = v ? v.split(',').map(Number) : [null, 0];
+  const d = Array.from({ length: n }, (_, j) => `<i class="d p${o}" style="bottom:${12 + j * 9}%"></i>`).join('') + (n > 1 ? `<span class="h">${n}</span>` : '');
+  const cls = i === sel ? 'sel' : i === tgt ? 'tgt' : path.includes(i) ? 'last' : '';
+  const extra = i === tgt ? '<span class="ar">↗</span><span class="tg">capture 3</span>' : '';
+  return `<div class="cell ${cls}">${d}${extra}</div>`;
+}).join('');
+</script>
+</body>
+</html>

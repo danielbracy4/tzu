@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feedback · Tzu</title>
+<meta name="claude:search" content="Send feedback about Tzu: report a bug, suggest an idea, or ask about the rules. Part of the website for Tzu, a two-player strategy board game styled like an old Chinese game set in red lacquer, rosewood and gold, with a random Sun Tzu quotation at the top of every page.">
+<meta name="description" content="Send feedback about Tzu: report a bug, suggest an idea, or ask about the rules.">
+<meta name="theme-color" content="#1d0b07">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tzu">
+<meta property="og:title" content="Feedback · Tzu">
+<meta property="og:description" content="Send feedback about Tzu: report a bug, suggest an idea, or ask about the rules.">
+<meta property="og:url" content="https://playtzu.com/feedback.html">
+<meta property="og:image" content="https://playtzu.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tzu: a rosewood game board with jade and onyx stones, and the words Sow. Chain. Take.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='8' fill='%23f4e7cc' stroke='%23c8321f' stroke-width='5'/%3E%3Ctext x='32' y='47' font-size='40' text-anchor='middle' fill='%23c8321f' font-family='serif'%3E%E5%AD%90%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Main"><div class="wrap">
+  <a class="brand" href="index.html" aria-label="Tzu home"><span class="seal" aria-hidden="true">子</span>Tzu</a>
+  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="play.html" class="cta">Play</a></div>
+</div></nav>
+<aside class="saying" aria-label="A saying of Sun Tzu"><div class="wrap">
+  <span class="k" aria-hidden="true">孫子曰</span>
+  <blockquote><p id="quote">“All warfare is based on deception.”</p><cite>Sun Tzu, <i>The Art of War</i></cite></blockquote>
+</div></aside>
+<header class="pagehead">
+  <div class="wrap"><span class="big" aria-hidden="true">言</span><div><h1>Feedback</h1><p>Found a bug, have an idea, or a rule felt unclear? Tell us. Every message is read.</p></div></div>
+  <svg class="mtn" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 120V70l90-25 70 15 110-45 90 35 60-12 120 48 100-40 80 20 140-55 110 42 70-15 160 50V120z" fill="#000" opacity=".14"/>
+    <path d="M0 120V92l130-27 100 22 140-35 120 40 90-17 150 30 110-25 120 22 140-32 100 20V120z" fill="#000" opacity=".2"/>
+    <path d="M0 120v-10c200-14 400 4 600-4s400-12 600 2V120z" fill="var(--paper)"/>
+  </svg>
+</header>
+<main>
+<section class="paper"><div class="wrap fb">
+  <form name="feedback" id="feedbackForm" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/feedback">
+    <input type="hidden" name="subject" value="Tzu feedback (%{submissionId})">
+    <p class="hp"><label>Leave this empty: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+    <label for="fbKind">What's it about?</label>
+    <select id="fbKind" name="kind"><option>An idea</option><option>A bug</option><option>The rules</option><option>Something else</option></select>
+    <label for="fbMsg">Your message</label>
+    <textarea id="fbMsg" name="message" rows="7" required placeholder="What happened, or what would make Tzu better?"></textarea>
+    <label for="fbEmail">Your email <span>(optional, only if you'd like a reply)</span></label>
+    <input id="fbEmail" type="email" name="email" autocomplete="email">
+    <input type="hidden" name="page" id="fbPage" value="">
+    <div class="fbrow"><button type="submit" class="btn go">Send feedback</button><p id="fbStatus" role="status"></p></div>
+  </form>
+  <aside><h2>Good to know</h2><p>Bug reports help most when they say what you tapped, what you expected, and what happened instead. Mentioning your phone or browser helps too.</p><p>Your message is stored with Netlify, the site's host, and used only to improve the game. See the <a href="privacy.html">privacy note</a>.</p></aside>
+</div></section>
+</main>
+<footer><div class="wrap">
+  <a class="brand" href="index.html" aria-label="Tzu home"><span class="seal" aria-hidden="true">子</span>Tzu</a>
+  <p class="tagline">A game of sowing and siege for two players.</p>
+  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="play.html">Play</a><a href="feedback.html">Feedback</a><a href="privacy.html">Privacy</a></div>
+  <p class="fine">Quotations from <i>The Art of War</i> by Sun Tzu, translated by Lionel Giles (1910).</p>
+</div></footer>
+<script type="module" src="tzu.js"></script>
+</body>
+</html>

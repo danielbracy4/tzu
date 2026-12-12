@@ -20,24 +20,31 @@ Players take turns, Jade first. On your turn, move one of your stacks.
 
 | Path | Contents |
 |---|---|
-| `site/index.html` | Home page with a self-playing demo game |
-| `site/rules.html` | Illustrated rules |
-| `site/play.html` | The game: against a friend on one screen, the computer, or online |
-| `site/strategy.html` | Four strategy lessons |
-| `site/set.html` | How to play with a home-made set |
+| `site/` | The website. `index`, `rules`, `play`, `strategy`, `set`, `feedback`, `privacy` and `404` pages |
 | `site/engine.js` | The rules engine, shared by the browser and the server |
 | `site/ai.js` | The computer player, with Easy, Medium and Hard levels |
-| `site/tzu.js`, `site/style.css` | Page script (including the random Sun Tzu sayings) and styles |
-| `site/404.html` | Page shown for missing addresses |
-| `tools/ai-match.mjs` | Plays the computer levels against each other (`node tools/ai-match.mjs`) to check each is stronger than the last |
+| `site/tzu.js`, `site/style.css` | Page script (game, tutorial, online play, Sun Tzu sayings, usage counts) and styles |
+| `site/og.jpg` | Link preview image |
+| `netlify/functions/new-game.mts` | Creates online games (strict rate limit) |
+| `netlify/functions/game.mts` | Online play: joining, moves, resign, draw offers, claiming a win, rematches |
+| `netlify/functions/cleanup.mts` | Scheduled daily: deletes online games untouched for 3 days |
+| `netlify/functions/hit.mts` | Cookie-free usage counts (see below) |
+| `netlify/lib/games.mts` | Shared storage helpers for the functions |
 | `tools/build.py` | Builds the HTML pages from shared pieces. Edit this, then run `python3 tools/build.py` |
-| `netlify/functions/game.mts` | Online play server: creates games, seats players, checks every move |
+| `tools/og.html`, `tools/make-og.py` | Source and renderer for the link preview image |
+| `tools/ai-match.mjs` | Plays the computer levels against each other (`node tools/ai-match.mjs`) |
 
 ## Online play
 
-Online games run on Netlify. A Netlify Function at `/api/game` stores each game in Netlify Blobs and checks every move with the same rules engine the browser uses, so players can only move on their turn and only make legal moves. Browsers check for the opponent's move every 1.5 seconds.
+A game is created at `/api/new` and played through `/api/game`, both Netlify Functions that store games in Netlify Blobs. Every move is checked with the same rules engine the browser uses. Browsers check for updates every 1.5 seconds and report when each player was last connected; if an opponent is gone for 2 minutes, the other player can claim the win. Players can also resign (two taps) or offer a draw. Sides are random, and rematches swap them.
 
-To play: open **Play**, choose **Online**, click **Create a game**, and send your friend the invite link or the 5-letter code. Sides are assigned at random, and each rematch swaps them so the other player moves first.
+## Usage counts
+
+The site sends short anonymous event names to `/api/hit` (for example `start_computer_easy`, `end_online_win`, `tutorial_done`, `feedback_sent`). The function stores nothing and uses no cookies; the counts appear in Netlify under **Logs & metrics > Observability**, as top URLs with query strings.
+
+## Feedback
+
+The feedback page uses Netlify Forms. Submissions appear in Netlify under **Forms > feedback**. To get an email for each one, add a notification under **Forms > Form notifications**.
 
 ## Deploying
 

@@ -3,6 +3,12 @@ import { N, NAMES, QUIET, LOW, DIRS, count, startBoard, sow, moves, hasMove, fre
 import { choose } from './ai.js';
 
 const $ = id => document.getElementById(id);
+// Anonymous usage counts: sends only an event name (no cookies, no IDs). See netlify/functions/hit.mts.
+function ping(event) {
+  const url = '/api/hit?e=' + encodeURIComponent(event);
+  try { if (navigator.sendBeacon && navigator.sendBeacon(url)) return; } catch { }
+  fetch(url, { method: 'POST', keepalive: true }).catch(() => { });
+}
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* --- a saying of Sun Tzu, different on every load ---
@@ -65,6 +71,23 @@ if ($('chess')) {
   }).join('');
 }
 
+/* --- feedback form (Netlify Forms, sent in the background) --- */
+if ($('feedbackForm')) {
+  const f = $('feedbackForm');
+  try { $('fbPage').value = document.referrer ? new URL(document.referrer).pathname : ''; } catch { }
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const st = $('fbStatus'), btn = f.querySelector('button');
+    btn.disabled = true; st.textContent = 'Sending…';
+    try {
+      const res = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(f)).toString() });
+      if (!res.ok) throw new Error();
+      f.reset(); st.textContent = 'Thank you! Your feedback was sent.'; ping('feedback_sent');
+    } catch { st.textContent = "Sorry, that didn't send. Please try again in a moment."; }
+    btn.disabled = false;
+  });
+}
+
 /* --- self-playing demo --- */
 if ($('demo')) {
   let D = { b: startBoard(), turn: 0, n: 0, chain: null }, demoView = null;
@@ -99,7 +122,7 @@ if ($('board')) {
   let level = 'medium';
   try { const v = localStorage.getItem('tzu:level'); if (LV.includes(v)) level = v; } catch { }
   // Online: code, token, my seat, server version, waiting on a request, poll timer
-  const OL = { code: null, token: null, you: -1, v: -1, seats: [false, false], busy: false, timer: null, err: '' };
+  const OL = { code: null, token: null, you: -1, v: -1, seats: [false, false], offer: null, away: [null, null], busy: false, timer: null, err: '', confirmResign: false };
   const API = '/api/game';
 
   function animate(snaps, done) {
@@ -113,7 +136,23 @@ if ($('board')) {
   }
 
   const bothSeated = () => OL.seats[0] && OL.seats[1];
-  const myTurn = () => mode === 'online' ? OL.you === S.turn && bothSeated() : !(mode === 'ai' && S.turn === aiSeat);
+  // usage counts: one ping when a game starts and one when it ends
+  let startSent = false, endSent = false;
+  const modeTag = () => mode === 'local' ? 'friend' : mode === 'ai' ? `computer_${level}` : 'online';
+  function track() {
+    if (mode === 'learn') return;
+    if (S.turns === 0) startSent = false;
+    else if (!startSent && S.turns > 0) { startSent = true; ping('start_' + modeTag()); }
+    if (S.winner === null) endSent = false;
+    else if (!endSent) {
+      endSent = true;
+      const me = mode === 'ai' ? 1 - aiSeat : mode === 'online' ? OL.you : null;
+      const result = S.winner === -1 ? 'draw' : me === null || me < 0 ? NAMES[S.winner].toLowerCase() : S.winner === me ? 'win' : 'lose';
+      ping(`end_${modeTag()}_${result}`);
+    }
+  }
+
+  const myTurn = () => mode === 'learn' ? !tut.done : mode === 'online' ? OL.you === S.turn && bothSeated() : !(mode === 'ai' && S.turn === aiSeat);
   const pickSides = () => { aiSeat = side === 'J' ? 1 : side === 'O' ? 0 : Math.random() < .5 ? 0 : 1; };
 
   /* local and computer moves */
@@ -137,11 +176,13 @@ if ($('board')) {
   }
 
   /* online */
-  async function api(body) {
-    const res = await fetch(API, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+  const AWAY_WARN = 30, CLAIM_AFTER = 120; // seconds; the server enforces CLAIM_AFTER too
+  async function api(body, url = API) {
+    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     let data = {};
     try { data = await res.json(); } catch { /* not JSON */ }
-    if (!res.ok && !data.state) throw new Error(data.error || (res.status === 404 && !data.error ? 'Online play needs the live site at tzu-game.netlify.app.' : 'Something went wrong.'));
+    if (res.status === 429) throw new Error('Too many requests. Wait a minute and try again.');
+    if (!res.ok && !data.state) throw new Error(data.error || (res.status === 404 ? 'Online play only works on the live site, playtzu.com.' : 'Something went wrong.'));
     return { ok: res.ok, data };
   }
   const saveSeat = () => { try { localStorage.setItem('tzu:' + OL.code, OL.token); } catch { } };
@@ -153,31 +194,42 @@ if ($('board')) {
   function receive(g, animateLast) {
     if (typeof g.you === 'number' && g.you >= 0) OL.you = g.you;
     OL.seats = g.seats;
+    OL.offer = g.offer ?? null;
+    if (g.away) OL.away = g.away;
     if (g.version === OL.v) return render();
     const L = g.last, stepBehind = OL.v >= 0 && g.version === OL.v + 1;
     OL.v = g.version;
     S = g.state; sel = S.turn === OL.you ? S.chainAt : null;
+    OL.confirmResign = false;
     if (animateLast && stepBehind && L && L.type === 'sow' && L.before) animate(sow(L.before, L.p, L.src, L.d, true).snaps);
     else render();
   }
+  async function poll() {
+    try {
+      const res = await fetch(`${API}?code=${encodeURIComponent(OL.code)}`, { headers: { 'x-tzu-token': OL.token || '' }, cache: 'no-store' });
+      if (!res.ok) return;
+      receive(await res.json(), true);
+      if (OL.err === 'Connection lost. Retrying…') { OL.err = ''; render(); }
+    } catch { OL.err = 'Connection lost. Retrying…'; render(); }
+  }
   function startPolling() {
     clearInterval(OL.timer);
-    OL.timer = setInterval(async () => {
-      if (mode !== 'online' || !OL.code || OL.busy || playing || document.hidden) return;
-      try {
-        const res = await fetch(`${API}?code=${encodeURIComponent(OL.code)}`, { headers: { 'x-tzu-token': OL.token || '' }, cache: 'no-store' });
-        if (!res.ok) return;
-        receive(await res.json(), true);
-        if (OL.err) { OL.err = ''; render(); }
-      } catch { OL.err = 'Connection lost. Retrying…'; render(); }
+    let tick = 0;
+    OL.timer = setInterval(() => {
+      tick++;
+      if (mode !== 'online' || !OL.code || OL.busy || playing) return;
+      // In a background tab, still check in every ~9 s so your opponent knows you haven't left.
+      if (document.hidden && tick % 6) return;
+      poll();
     }, 1500);
   }
   async function olCreate() {
     OL.busy = true; OL.err = ''; render();
     try {
-      const { data } = await api({ op: 'create' });
+      const { data } = await api({}, '/api/new');
       Object.assign(OL, { code: data.code, token: data.token, you: data.you, v: -1 });
       saveSeat(); setURL(data.code); receive(data, false); startPolling();
+      ping('online_create');
     } catch (e) { OL.err = e.message; }
     OL.busy = false; render();
   }
@@ -188,7 +240,7 @@ if ($('board')) {
     try {
       const { ok, data } = await api({ op: 'join', code, token: loadSeat(code) });
       Object.assign(OL, { code, token: ok ? data.token : null, you: ok ? data.you : -1, v: -1 });
-      if (ok) saveSeat(); else OL.err = data.error + ' You can watch.';
+      if (ok) { saveSeat(); ping('online_join'); } else OL.err = data.error + ' You can watch.';
       setURL(code); receive(data, false); startPolling();
     } catch (e) { OL.err = e.message; }
     OL.busy = false; render();
@@ -202,24 +254,105 @@ if ($('board')) {
       if (!ok) OL.err = data.error;
       OL.busy = false;
       if (ok && action.type === 'sow') {
-        OL.v = data.version; OL.seats = data.seats; S = data.state; sel = S.turn === OL.you ? S.chainAt : null;
+        OL.v = data.version; OL.seats = data.seats; OL.offer = data.offer ?? null; S = data.state; sel = S.turn === OL.you ? S.chainAt : null;
         animate(sow(before, p, action.src, action.d, true).snaps);
       } else receive(data, false);
     } catch (e) { OL.err = e.message; OL.busy = false; render(); }
   }
-  async function olRematch() {
-    OL.busy = true;
-    try { const { data } = await api({ op: 'rematch', code: OL.code, token: OL.token }); OL.busy = false; receive(data, false); }
-    catch (e) { OL.err = e.message; OL.busy = false; render(); }
+  // resign, offer, accept, decline, claim, rematch
+  async function olOp(op) {
+    if (OL.busy) return;
+    OL.busy = true; OL.err = ''; render();
+    try {
+      const { ok, data } = await api({ op, code: OL.code, token: OL.token });
+      if (!ok) OL.err = data.error;
+      OL.busy = false; receive(data, false);
+    } catch (e) { OL.err = e.message; OL.busy = false; render(); }
   }
+  const olRematch = () => olOp('rematch');
   function olLeave() {
     clearInterval(OL.timer);
-    Object.assign(OL, { code: null, token: null, you: -1, v: -1, seats: [false, false], err: '' });
+    Object.assign(OL, { code: null, token: null, you: -1, v: -1, seats: [false, false], offer: null, away: [null, null], err: '', confirmResign: false });
     setURL(null); S = fresh(); sel = null; render();
+  }
+  const ago = s => s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} minute${s < 120 ? '' : 's'}`;
+  // Presence, draw offers, resign and claim controls for the online panel.
+  function renderOnlineExtras() {
+    const inGame = OL.code && OL.you >= 0 && bothSeated() && S.winner === null;
+    const opp = 1 - OL.you, gone = OL.away[opp];
+    $('olPresence').hidden = !(OL.code && OL.you >= 0 && bothSeated());
+    $('olPresence').className = 'presence' + (gone !== null && gone >= AWAY_WARN ? ' away' : '');
+    $('olPresence').textContent = gone === null ? '' : gone < AWAY_WARN ? `${NAMES[opp]} is connected.` : `${NAMES[opp]} hasn't been seen for ${ago(gone)}.` + (gone >= CLAIM_AFTER && inGame ? ' You can claim the win.' : '');
+    const offerIn = inGame && OL.offer === opp, offerOut = inGame && OL.offer === OL.you;
+    $('olOffer').hidden = !inGame || offerIn || offerOut;
+    $('olAccept').hidden = $('olDecline').hidden = !offerIn;
+    $('olWithdraw').hidden = !offerOut;
+    $('olOfferMsg').hidden = !(offerIn || offerOut);
+    $('olOfferMsg').textContent = offerIn ? `${NAMES[opp]} offers a draw.` : offerOut ? 'You offered a draw. Waiting for a reply.' : '';
+    $('olResign').hidden = !inGame;
+    $('olResign').textContent = OL.confirmResign ? 'Tap again to resign' : 'Resign';
+    $('olResign').classList.toggle('danger', !!OL.confirmResign);
+    $('olClaim').hidden = !(inGame && gone !== null && gone >= CLAIM_AFTER);
+    ['olOffer', 'olAccept', 'olDecline', 'olWithdraw', 'olResign', 'olClaim'].forEach(id => $(id).disabled = OL.busy);
+  }
+
+  /* guided first game: each lesson sets up a position and allows only the move being taught */
+  const at = (r, c) => r * N + c;
+  const TUT = [
+    { title: 'Sow', board: [[at(4, 1), 0, 3], [at(0, 5), 1, 3], [at(1, 4), 1, 2]], src: at(4, 1), d: 2,
+      text: 'Tap your stack of 3 (gold ring), then tap the glowing square. One stone drops on each square along the line.',
+      after: 'That’s sowing. A stack reaches exactly as many squares as it has stones.' },
+    { title: 'Skip', board: [[at(4, 1), 0, 2], [at(4, 2), 1, 1], [at(0, 5), 1, 3]], src: at(4, 1), d: 2,
+      text: 'Sow your 2 to the right. Watch the first stone hop over Onyx’s stone.',
+      after: 'Your stones skip over enemy squares. Only your last stone can land on an enemy.' },
+    { title: 'Chain', board: [[at(4, 0), 0, 2], [at(4, 2), 0, 1], [at(2, 2), 1, 3]], src: at(4, 0), d: 2,
+      text: 'Sow your 2 to the right. Its last stone will land on your own stack…',
+      after: 'Chain! That stack now has 2 stones, and you get to sow it again, in any direction you like.' },
+    { title: 'Take', keep: true, d: 0,
+      text: 'Now sow the chained stack upward, so its last stone lands exactly on Onyx’s 3.',
+      after: 'Captured! Onyx has no stones left, so you win. That’s the whole game: sow, chain, take.' },
+  ];
+  const tut = { i: 0, done: false };
+  const tutSrc = () => TUT[tut.i].keep ? S.chainAt : TUT[tut.i].src;
+  function loadLesson() {
+    const L = TUT[tut.i];
+    tut.done = false;
+    if (!L.keep) {
+      const b = Array(N * N).fill(null);
+      L.board.forEach(([i, o, n]) => { b[i] = { o, n }; });
+      S = { ...fresh(), b, turns: 5 }; // past the first move, so chains are allowed
+      sel = null;
+    } else sel = S.chainAt;
+    S.msg = '';
+    render();
+  }
+  function startTutorial() {
+    if (mode === 'online' && OL.code) olLeave();
+    mode = 'learn'; tut.i = 0; hist = [];
+    loadLesson(); ping('tutorial_start');
+  }
+  function lessonClick(i) {
+    if (tut.done || playing) return;
+    const L = TUT[tut.i], src = tutSrc();
+    if (sel === null) { if (i === src) { sel = i; render(); } return; }
+    const m = moves(S.b, 0, sel).find(m => m.end === i && m.d === L.d);
+    if (!m) { if (i === sel && !L.keep) { sel = null; render(); } return; }
+    const before = S.b;
+    applySow(S, sel, L.d, false);
+    sel = null;
+    animate(sow(before, 0, src, L.d, true).snaps, () => { tut.done = true; render(); });
+  }
+  function lessonNext() {
+    if (tut.i < TUT.length - 1) { tut.i++; loadLesson(); return; }
+    try { localStorage.setItem('tzu:learned', '1'); localStorage.setItem('tzu:level', 'easy'); } catch { }
+    ping('tutorial_done');
+    level = 'easy'; side = 'J';
+    setMode('ai');
   }
 
   /* input */
   function click(i) {
+    if (mode === 'learn') return lessonClick(i);
     if (S.winner !== null || playing || OL.busy || !myTurn()) return;
     const p = S.turn, c = S.b[i];
     if (sel !== null) {
@@ -252,11 +385,13 @@ if ($('board')) {
   }
 
   function render() {
+    if (!view) track();
     const b = view ? view.b : S.b, p = S.turn, human = myTurn(), live = S.winner === null && !playing && human && !OL.busy;
-    const mv = sel !== null && live ? moves(S.b, p, sel) : [];
+    const learn = mode === 'learn';
+    const mv = sel !== null && live && !(learn && tut.done) ? moves(S.b, p, sel).filter(m => !learn || m.d === TUT[tut.i].d) : [];
     $('board').innerHTML = b.map((c, i) => {
       const cls = ['cell']; let extra = '';
-      if (live && c && c.o === p && S.chainAt === null) cls.push('own');
+      if (learn ? live && !tut.done && sel === null && i === tutSrc() : live && c && c.o === p && S.chainAt === null) cls.push('own');
       if (sel === i && live) cls.push('sel');
       const m = mv.find(m => m.end === i);
       if (m) { cls.push('tgt'); extra += `<span class="ar">${DIRS[m.d][2]}</span>` + (m.kind === 'cap' ? `<span class="tg">capture ${m.took}</span>` : m.kind === 'chain' && !firstMove(S) ? '<span class="tg ch">chain</span>' : ''); }
@@ -271,26 +406,42 @@ if ($('board')) {
     $('clock').textContent = S.winner === null && lowNow ? `Endgame countdown: ${left} move${left === 1 ? '' : 's'} left without a capture, then most stones wins.` : '';
     $('clock').classList.toggle('warn', left <= 4);
     const st = $('status');
-    if (S.winner !== null && !playing) {
+    if (learn) { st.className = tut.done ? 'won' : ''; st.textContent = playing ? '' : tut.done ? TUT[tut.i].after : TUT[tut.i].text; }
+    else if (S.winner !== null && !playing) {
       st.className = 'won';
       const mine = mode === 'online' && OL.you >= 0 ? (S.winner === OL.you ? 'You win! ' : S.winner === -1 ? '' : 'You lose. ') : '';
       st.textContent = mine + (S.winner === -1 ? 'Draw! ' : `${NAMES[S.winner]} wins! `) + S.why;
     } else { st.className = ''; st.textContent = statusText(human); }
     // controls
     const online = mode === 'online';
+    $('tutBox').hidden = !learn;
+    $('oppRow').hidden = learn;
+    $('learnBtn').hidden = learn;
+    if (learn) {
+      $('tutStep').textContent = `Lesson ${tut.i + 1} of ${TUT.length}: ${TUT[tut.i].title}`;
+      $('tutNext').hidden = !tut.done || playing;
+      $('tutNext').textContent = tut.i < TUT.length - 1 ? 'Next lesson' : 'Play the computer on Easy';
+      $('tutDots').innerHTML = TUT.map((_, k) => `<i class="${k < tut.i || (k === tut.i && tut.done) ? 'f' : k === tut.i ? 'c' : ''}"></i>`).join('');
+    }
+    $('actions').hidden = learn;
+    if (learn) $('clock').textContent = '';
     $('online').hidden = !online;
     $('olStart').hidden = !!OL.code;
     $('olGame').hidden = !OL.code;
     if (OL.code) { $('olCodeShow').textContent = OL.code; $('olYou').textContent = OL.you >= 0 ? NAMES[OL.you] : 'nobody (watching)'; }
     $('olMsg').textContent = OL.err || (OL.busy ? 'Connecting…' : '');
+    renderOnlineExtras();
     $('olCreate').disabled = OL.busy;
-    $('stop').hidden = !(S.chainAt !== null && live);
+    $('stop').hidden = !(S.chainAt !== null && live) || learn;
     $('undo').hidden = online;
     $('undo').disabled = !hist.length || playing;
     $('reset').textContent = online ? 'Rematch' : 'New game';
     $('reset').hidden = online && !(OL.code && OL.you >= 0 && S.winner !== null);
     ['vsFriend', 'vsAI', 'vsOnline'].forEach((id, k) => $(id).setAttribute('aria-pressed', mode === ['local', 'ai', 'online'][k]));
     $('sideRow').hidden = $('levelRow').hidden = mode !== 'ai';
+    let learned = false;
+    try { learned = !!localStorage.getItem('tzu:learned'); } catch { }
+    $('learnBtn').classList.toggle('fresh', !learned);
     LV.forEach(l => $('lv_' + l).setAttribute('aria-pressed', level === l));
     $('levelHint').textContent = { easy: 'Plays loosely and often misses captures. Good for learning the game.', medium: 'Takes any capture it sees, but leaves its own stacks open to attack.', hard: 'Takes captures and guards its stacks. A real fight.' }[level];
     ['sideJ', 'sideO', 'sideR'].forEach((id, k) => $(id).setAttribute('aria-pressed', side === 'JOR'[k]));
@@ -319,11 +470,24 @@ if ($('board')) {
     newGame();
   }));
   $('vsFriend').addEventListener('click', () => setMode('local'));
+  $('learnBtn').addEventListener('click', startTutorial);
+  $('tutNext').addEventListener('click', lessonNext);
+  $('tutExit').addEventListener('click', () => setMode('local'));
   $('vsAI').addEventListener('click', () => setMode('ai'));
   $('vsOnline').addEventListener('click', () => setMode('online'));
   $('olCreate').addEventListener('click', olCreate);
   $('olJoin').addEventListener('submit', e => { e.preventDefault(); olJoin($('olCode').value); });
   $('olLeave').addEventListener('click', olLeave);
+  $('olOffer').addEventListener('click', () => olOp('offer'));
+  $('olAccept').addEventListener('click', () => olOp('accept'));
+  $('olDecline').addEventListener('click', () => olOp('decline'));
+  $('olWithdraw').addEventListener('click', () => olOp('decline'));
+  $('olClaim').addEventListener('click', () => olOp('claim'));
+  $('olResign').addEventListener('click', () => {
+    // Two taps to resign, so it can't happen by accident.
+    if (!OL.confirmResign) { OL.confirmResign = true; render(); setTimeout(() => { OL.confirmResign = false; render(); }, 4000); return; }
+    OL.confirmResign = false; olOp('resign');
+  });
   $('olCopy').addEventListener('click', async () => {
     const u = new URL(location.href); u.searchParams.set('game', OL.code);
     try { await navigator.clipboard.writeText(u.href); OL.err = 'Invite link copied. Send it to your friend.'; }
@@ -332,7 +496,8 @@ if ($('board')) {
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.chainAt === null) { sel = null; render(); } });
 
-  const invite = new URLSearchParams(location.search).get('game');
+  const params = new URLSearchParams(location.search), invite = params.get('game');
   if (invite) { mode = 'online'; render(); olJoin(invite); }
+  else if (params.has('learn')) startTutorial();
   else render();
 }

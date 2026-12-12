@@ -12,7 +12,11 @@
 <meta property="og:title" content="Play · Tzu">
 <meta property="og:description" content="Play Tzu with a friend on one screen, against the computer, or online with a friend on another device.">
 <meta property="og:url" content="https://playtzu.com/play.html">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://playtzu.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tzu: a rosewood game board with jade and onyx stones, and the words Sow. Chain. Take.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='8' fill='%23f4e7cc' stroke='%23c8321f' stroke-width='5'/%3E%3Ctext x='32' y='47' font-size='40' text-anchor='middle' fill='%23c8321f' font-family='serif'%3E%E5%AD%90%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,8 +45,16 @@
   <div class="play">
     <div class="housing"><span class="fr t" aria-hidden="true">天</span><div class="board" id="board"></div><span class="fr b" aria-hidden="true">地</span></div>
     <div class="modes panel">
-      <p class="lab" id="oppLab">Opponent</p>
-      <div class="seg" role="group" aria-labelledby="oppLab"><button id="vsFriend" aria-pressed="true">Friend here</button><button id="vsAI" aria-pressed="false">Computer</button><button id="vsOnline" aria-pressed="false">Online</button></div>
+      <button id="learnBtn" class="learn">New to Tzu? Learn in one minute</button>
+      <div id="tutBox" class="tut" hidden>
+        <div class="dots" id="tutDots" aria-hidden="true"></div>
+        <p class="lab" id="tutStep"></p>
+        <div class="row2"><button id="tutNext" class="go" hidden>Next lesson</button><button id="tutExit">Exit lesson</button></div>
+      </div>
+      <div id="oppRow">
+        <p class="lab" id="oppLab" style="margin-bottom:8px">Opponent</p>
+        <div class="seg" role="group" aria-labelledby="oppLab"><button id="vsFriend" aria-pressed="true">Friend here</button><button id="vsAI" aria-pressed="false">Computer</button><button id="vsOnline" aria-pressed="false">Online</button></div>
+      </div>
       <div id="sideRow" hidden>
         <p class="lab" id="sideLab" style="margin-bottom:8px">You play</p>
         <div class="seg" role="group" aria-labelledby="sideLab"><button id="sideJ">Jade · first</button><button id="sideO">Onyx</button><button id="sideR">Random</button></div>
@@ -60,6 +72,13 @@
         </div>
         <div id="olGame" class="online" hidden>
           <p>Game code <b id="olCodeShow" class="code"></b> · You play <b id="olYou"></b></p>
+          <p id="olPresence" class="presence" role="status" hidden></p>
+          <p id="olOfferMsg" class="offer" role="status" hidden></p>
+          <div class="row2">
+            <button id="olAccept" class="go" hidden>Accept draw</button><button id="olDecline" hidden>Decline</button><button id="olWithdraw" hidden>Withdraw offer</button>
+            <button id="olClaim" class="go" hidden>Claim the win</button>
+            <button id="olOffer" hidden>Offer a draw</button><button id="olResign" hidden>Resign</button>
+          </div>
           <div class="row2"><button id="olCopy">Copy invite link</button><button id="olLeave">Leave game</button></div>
         </div>
         <p id="olMsg" class="olmsg" role="status"></p>
@@ -67,7 +86,7 @@
     </div>
     <div class="statusbox"><div id="status" role="status"></div><div id="clock"></div></div>
     <div class="players" id="players"></div>
-    <div class="actions">
+    <div class="actions" id="actions">
       <button id="stop" class="go" hidden>Stop chain</button>
       <button id="undo">Undo</button>
       <button id="reset">New game</button>
@@ -83,7 +102,7 @@
 <footer><div class="wrap">
   <a class="brand" href="index.html" aria-label="Tzu home"><span class="seal" aria-hidden="true">子</span>Tzu</a>
   <p class="tagline">A game of sowing and siege for two players.</p>
-  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="play.html">Play</a></div>
+  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="play.html">Play</a><a href="feedback.html">Feedback</a><a href="privacy.html">Privacy</a></div>
   <p class="fine">Quotations from <i>The Art of War</i> by Sun Tzu, translated by Lionel Giles (1910).</p>
 </div></footer>
 <script type="module" src="tzu.js"></script>
