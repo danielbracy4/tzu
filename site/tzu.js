@@ -4,6 +4,36 @@ import { N, NAMES, QUIET, LOW, DIRS, count, startBoard, sow, moves, allMoves, ha
 const $ = id => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* --- a saying of Sun Tzu, different on every load ---
+   From The Art of War, translated by Lionel Giles (1910), which is in the public domain. */
+const SAYINGS = [
+  'All warfare is based on deception.',
+  'Supreme excellence consists in breaking the enemy’s resistance without fighting.',
+  'If you know the enemy and know yourself, you need not fear the result of a hundred battles.',
+  'Let your plans be dark and impenetrable as night, and when you move, fall like a thunderbolt.',
+  'Energy may be likened to the bending of a crossbow; decision, to the releasing of a trigger.',
+  'The onset of troops is like the rush of a torrent which will even roll stones along in its course.',
+  'Water shapes its course according to the nature of the ground over which it flows; the soldier works out his victory in relation to the foe whom he is facing.',
+  'Hold out baits to entice the enemy. Feign disorder, and crush him.',
+  'He will win who knows when to fight and when not to fight.',
+  'The general who wins a battle makes many calculations in his temple ere the battle is fought.',
+  'To secure ourselves against defeat lies in our own hands, but the opportunity of defeating the enemy is provided by the enemy himself.',
+  'The clever combatant imposes his will on the enemy, but does not allow the enemy’s will to be imposed on him.',
+  'In war, then, let your great object be victory, not lengthy campaigns.',
+  'Rapidity is the essence of war.',
+  'The victorious strategist only seeks battle after the victory has been won, whereas he who is destined to defeat first fights and afterwards looks for victory.',
+  'The highest form of generalship is to balk the enemy’s plans.',
+  'When able to attack, we must seem unable; when using our forces, we must seem inactive.',
+];
+if ($('quote')) {
+  let last = -1;
+  try { last = +sessionStorage.getItem('tzu:saying'); } catch { }
+  let i = Math.floor(Math.random() * SAYINGS.length);
+  if (i === last) i = (i + 1) % SAYINGS.length; // never the same one twice in a row
+  try { sessionStorage.setItem('tzu:saying', i); } catch { }
+  $('quote').textContent = `“${SAYINGS[i]}”`;
+}
+
 /* --- computer player: grab captures, avoid leaving stacks exposed --- */
 const threat = (b, p) => allMoves(b, 1 - p).reduce((a, m) => Math.max(a, m.took), 0);
 function choose(b, p, from, noise) {
@@ -33,7 +63,14 @@ document.querySelectorAll('.strip').forEach(el => {
   el.setAttribute('aria-label', DESC[k]);
 });
 if ($('setupBoard')) $('setupBoard').innerHTML = startBoard().map(c => cellHTML(c)).join('');
-if ($('chess')) $('chess').innerHTML = Array.from({ length: 64 }, (_, i) => { const r = i >> 3, c = i & 7; return `<i class="${r > 0 && r < 7 && c > 0 && c < 7 ? 'on' : ''} ${(r + c) % 2 ? 'dk' : ''}"></i>`; }).join('');
+if ($('chess')) {
+  const start = startBoard();
+  $('chess').innerHTML = Array.from({ length: 64 }, (_, i) => {
+    const r = i >> 3, c = i & 7, inside = r > 0 && r < 7 && c > 0 && c < 7;
+    const st = inside ? start[(r - 1) * N + (c - 1)] : null;
+    return `<i class="${inside ? 'on' : ''} ${(r + c) % 2 ? 'dk' : ''}">${st ? `<s class="${st.o ? 'o' : 'j'}"></s>${st.n > 1 ? `<em>${st.n}</em>` : ''}` : ''}</i>`;
+  }).join('');
+}
 
 /* --- self-playing demo --- */
 if ($('demo')) {
@@ -232,8 +269,8 @@ if ($('board')) {
       const lab = c ? `${c.n} ${NAMES[c.o]} stone${c.n > 1 ? 's' : ''}` : 'empty';
       return `<button class="${cls.join(' ')}" data-i="${i}" aria-label="Row ${Math.floor(i / N) + 1}, column ${i % N + 1}: ${lab}${m ? ', move ' + DIRS[m.d][2] : ''}">${discs(c)}${extra}</button>`;
     }).join('');
-    const tag = q => mode === 'ai' ? (q === aiSeat ? ' (computer)' : ' (you)') : mode === 'online' && OL.code ? (q === OL.you ? ' (you)' : OL.seats[q] ? '' : ' (open seat)') : '';
-    $('players').innerHTML = [0, 1].map(q => { const n = count(b, q); return `<div class="pl${S.winner === null && p === q ? ' act' : ''}"><h3><span class="chip p${q}"></span>${NAMES[q]}<small style="display:inline;margin:0 0 0 6px">${tag(q)}</small></h3><small>${n} stone${n === 1 ? '' : 's'} on board<br>${S.cap[q]} captured</small></div>`; }).join('');
+    const tag = q => mode === 'ai' ? (q === aiSeat ? 'computer' : 'you') : mode === 'online' && OL.code ? (q === OL.you ? 'you' : OL.seats[q] ? 'opponent' : 'open seat') : '';
+    $('players').innerHTML = [0, 1].map(q => { const n = count(b, q); return `<div class="pl${S.winner === null && p === q ? ' act' : ''}"><h3><span class="chip p${q}"></span>${NAMES[q]}${tag(q) ? `<em>${tag(q)}</em>` : ''}</h3><small>${n} stone${n === 1 ? '' : 's'} on board<br>${S.cap[q]} captured</small></div>`; }).join('');
     const left = QUIET - S.quiet, lowNow = Math.min(count(S.b, 0), count(S.b, 1)) <= LOW;
     $('clock').textContent = S.winner === null && lowNow ? `Endgame countdown: ${left} move${left === 1 ? '' : 's'} left without a capture, then most stones wins.` : '';
     $('clock').classList.toggle('warn', left <= 4);

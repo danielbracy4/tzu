@@ -26,7 +26,9 @@ Players take turns, Jade first. On your turn, move one of your stacks.
 | `site/strategy.html` | Four strategy lessons |
 | `site/set.html` | How to play with a home-made set |
 | `site/engine.js` | The rules engine, shared by the browser and the server |
-| `site/tzu.js`, `site/style.css` | Page script and styles |
+| `site/tzu.js`, `site/style.css` | Page script (including the random Sun Tzu sayings) and styles |
+| `site/404.html` | Page shown for missing addresses |
+| `tools/build.py` | Builds the HTML pages from shared pieces. Edit this, then run `python3 tools/build.py` |
 | `netlify/functions/game.mts` | Online play server: creates games, seats players, checks every move |
 
 ## Online play

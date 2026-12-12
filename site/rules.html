@@ -4,36 +4,71 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rules · Tzu</title>
-<meta name="claude:search" content="The rules of Tzu, a two-player game of sowing stones on a 6 by 6 board: sow, skip, chain and take, illustrated with small board diagrams, plus how to win and the starting setup.">
+<meta name="claude:search" content="The rules of Tzu, a two-player game of sowing stones on a 6 by 6 board: sow, chain and take, illustrated with small board diagrams, plus how to win and the starting setup. Part of the website for Tzu, a two-player strategy board game styled like an old Chinese game set in red lacquer, rosewood and gold, with a random Sun Tzu quotation at the top of every page.">
+<meta name="description" content="The rules of Tzu, a two-player game of sowing stones on a 6 by 6 board: sow, chain and take, illustrated with small board diagrams, plus how to win and the starting setup.">
+<meta name="theme-color" content="#1d0b07">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tzu">
+<meta property="og:title" content="Rules · Tzu">
+<meta property="og:description" content="The rules of Tzu, a two-player game of sowing stones on a 6 by 6 board: sow, chain and take, illustrated with small board diagrams, plus how to win and the starting setup.">
+<meta property="og:url" content="https://playtzu.com/rules.html">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='8' fill='%23f4e7cc' stroke='%23c8321f' stroke-width='5'/%3E%3Ctext x='32' y='47' font-size='40' text-anchor='middle' fill='%23c8321f' font-family='serif'%3E%E5%AD%90%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <nav aria-label="Main"><div class="wrap">
-  <a class="brand" href="index.html"><span class="seal" aria-hidden="true">子</span>Tzu</a>
-  <div class="links"><a href="rules.html" aria-current="page">Rules</a><a href="play.html">Play</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a></div>
+  <a class="brand" href="index.html" aria-label="Tzu home"><span class="seal" aria-hidden="true">子</span>Tzu</a>
+  <div class="links"><a href="rules.html" aria-current="page">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="play.html" class="cta">Play</a></div>
 </div></nav>
+<aside class="saying" aria-label="A saying of Sun Tzu"><div class="wrap">
+  <span class="k" aria-hidden="true">孫子曰</span>
+  <blockquote><p id="quote">“All warfare is based on deception.”</p><cite>Sun Tzu, <i>The Art of War</i></cite></blockquote>
+</div></aside>
+<header class="pagehead">
+  <div class="wrap"><span class="big" aria-hidden="true">法</span><div><h1>How to play</h1><p>Three precepts and one detail. Players take turns, Jade first. On your turn, you move one of your stacks.</p></div></div>
+  <svg class="mtn" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 120V70l90-25 70 15 110-45 90 35 60-12 120 48 100-40 80 20 140-55 110 42 70-15 160 50V120z" fill="#000" opacity=".14"/>
+    <path d="M0 120V92l130-27 100 22 140-35 120 40 90-17 150 30 110-25 120 22 140-32 100 20V120z" fill="#000" opacity=".2"/>
+    <path d="M0 120v-10c200-14 400 4 600-4s400-12 600 2V120z" fill="var(--paper)"/>
+  </svg>
+</header>
 <main>
-<section class="paper" id="rules"><div class="wrap">
-  <h2>The three precepts</h2>
-  <p style="max-width:40em">Sow, chain and take: that's the whole game, plus one detail about how sowing passes enemies. Players take turns, Jade first. On your turn you move one of your stacks.</p>
+<section class="paper"><div class="wrap">
   <div class="rules-grid">
     <div class="rule"><span class="k" aria-hidden="true">播</span><div><h3>Sow</h3><p>Pick up one of your stacks and drop one stone per square in a straight line, in any of 8 directions. You can't sow off the board.</p><div class="strip" data-s="sow"></div></div></div>
-    <div class="rule"><span class="k" aria-hidden="true">越</span><div><h3>Skip</h3><p>While sowing, your stones hop over enemy squares, so they land only on empty squares and your own stacks. Only your last stone can land on an enemy.</p><div class="strip" data-s="skip"></div></div></div>
+    <div class="rule"><span class="k" aria-hidden="true">越</span><div><h3>Skip</h3><p class="note">A detail of sowing</p><p>Your stones hop over enemy squares, so they land only on empty squares and your own stacks. Only your last stone can land on an enemy.</p><div class="strip" data-s="skip"></div></div></div>
     <div class="rule"><span class="k" aria-hidden="true">連</span><div><h3>Chain</h3><p>If your last stone lands on one of your own stacks, you may pick that stack up and sow again, in any direction you like. Chains can keep going.</p><div class="strip" data-s="chain"></div></div></div>
-    <div class="rule"><span class="k" aria-hidden="true">取</span><div><h3>Take</h3><p>If your last stone lands on an enemy stack, the whole stack is captured and taken off the board. Your turn ends.</p><div class="strip" data-s="take"></div></div></div>
+    <div class="rule"><span class="k" aria-hidden="true">取</span><div><h3>Take</h3><p>If your last stone lands on an enemy stack, you capture the whole stack and take it off the board. Your turn ends.</p><div class="strip" data-s="take"></div></div></div>
   </div>
   <div class="win">
-    <div><h3>Victory</h3><p>Capture every enemy stone, or leave your opponent with no legal move.</p><p>Endgame: once either side is down to 4 stones or fewer, a capture must happen within 10 moves. If not, whoever has more stones on the board wins. Equal stones is a draw.</p></div>
-    <div><h3>Setup</h3><p>Each player starts in a corner with stacks of 1, 3, 4, 3 and 1, the 4 in the corner. Jade takes the bottom-left, Onyx the top-right.</p><div class="mini"><div class="housing"><div class="board" id="setupBoard" aria-label="Starting position"></div></div></div></div>
+    <div>
+      <h3><span aria-hidden="true">勝</span>Victory</h3>
+      <ol>
+        <li>Capture every enemy stone, or</li>
+        <li>leave your opponent with no legal move.</li>
+      </ol>
+      <p style="margin:14px 0 0;color:var(--soft)">Endgame: once either side is down to 4 stones or fewer, a capture must happen within 10 moves. If not, whoever has more stones on the board wins. Equal stones is a draw.</p>
+    </div>
+    <div>
+      <h3><span aria-hidden="true">陣</span>Setup</h3>
+      <div class="setup">
+        <div><p>Each player starts in a corner with stacks of 1, 3, 4, 3 and 1, the 4 in the corner.</p><p style="margin:0">Jade takes the bottom-left and moves first. Onyx takes the top-right.</p></div>
+        <div class="mini"><div class="housing"><div class="board" id="setupBoard" role="img" aria-label="Starting position: Jade's stacks in the bottom-left corner, Onyx's in the top-right"></div></div></div>
+      </div>
+    </div>
   </div>
+  <p style="margin:36px 0 0"><a class="btn go" href="play.html" style="color:var(--dark)">Ready? Play a game</a></p>
 </div></section>
 </main>
 <footer><div class="wrap">
-  <a class="brand" href="index.html"><span class="seal" aria-hidden="true">子</span>Tzu</a>
-  <p>A game of sowing and siege for two players.</p>
-  <div class="links"><a href="rules.html">Rules</a><a href="play.html">Play</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a></div>
+  <a class="brand" href="index.html" aria-label="Tzu home"><span class="seal" aria-hidden="true">子</span>Tzu</a>
+  <p class="tagline">A game of sowing and siege for two players.</p>
+  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="play.html">Play</a></div>
+  <p class="fine">Quotations from <i>The Art of War</i> by Sun Tzu, translated by Lionel Giles (1910).</p>
 </div></footer>
 <script type="module" src="tzu.js"></script>
 </body>
