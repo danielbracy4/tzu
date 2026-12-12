@@ -140,6 +140,7 @@ button.cell:hover{filter:brightness(1.12)}
 @media(min-width:960px){.play{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"b m" "b s" "b p" "b a" "b .";grid-template-rows:auto auto auto auto 1fr;align-items:start}}
 .play>.housing{grid-area:b}.play>.modes{grid-area:m}.play>.statusbox{grid-area:s}.play>.players{grid-area:p}.play>.actions{grid-area:a}
 .panel{background:var(--lac2);border:2px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;gap:12px}
+.panel .hint{margin:8px 0 0;font-size:14px;color:var(--soft)}
 .panel .lab{font-size:14px;font-weight:600;color:var(--soft);margin-bottom:-4px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .seg button{border-radius:0;padding:0 8px;font-size:15px;min-width:0}

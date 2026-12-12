@@ -1,5 +1,6 @@
 // Tzu website script: rule diagrams, the self-playing demo, and the game (local, computer and online).
-import { N, NAMES, QUIET, LOW, DIRS, count, startBoard, sow, moves, allMoves, hasMove, fresh, applySow, applyStop } from './engine.js';
+import { N, NAMES, QUIET, LOW, DIRS, count, startBoard, sow, moves, hasMove, fresh, applySow, applyStop } from './engine.js';
+import { choose } from './ai.js';
 
 const $ = id => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,14 +35,6 @@ if ($('quote')) {
   $('quote').textContent = `“${SAYINGS[i]}”`;
 }
 
-/* --- computer player: grab captures, avoid leaving stacks exposed --- */
-const threat = (b, p) => allMoves(b, 1 - p).reduce((a, m) => Math.max(a, m.took), 0);
-function choose(b, p, from, noise) {
-  const opts = (from != null ? moves(b, p, from) : allMoves(b, p)).map(m => ({ m, s: m.took - threat(m.b, p) * .9 + (m.kind === 'chain' ? .3 : 0) + Math.random() * noise }));
-  if (from != null) opts.push({ m: null, s: -threat(b, p) * .9 + Math.random() * noise });
-  opts.sort((a, c) => c.s - a.s);
-  return opts.length ? opts[0].m : null;
-}
 
 /* --- drawing --- */
 const discs = c => c ? Array.from({ length: Math.min(c.n, 6) }, (_, j) => `<i class="d p${c.o}" style="bottom:${12 + j * 9}%"></i>`).join('') + (c.n > 1 ? `<span class="h">${c.n}</span>` : '') : '';
@@ -80,7 +73,7 @@ if ($('demo')) {
     if (document.hidden) return setTimeout(demoTick, 1500);
     const p = D.turn;
     if (D.n > 50 || !count(D.b, 0) || !count(D.b, 1) || !hasMove(D.b, p)) { D = { b: startBoard(), turn: 0, n: 0, chain: null }; drawDemo(); return setTimeout(demoTick, 1600); }
-    const m = choose(D.b, p, D.chain, .6);
+    const m = choose(D.b, p, D.chain, 'hard', .6);
     if (!m) { D.chain = null; D.turn = 1 - p; D.n++; return setTimeout(demoTick, 300); }
     const snaps = sow(D.b, p, m.src, m.d, true).snaps;
     let i = 0;
@@ -102,6 +95,9 @@ if ($('board')) {
   let S = fresh(), hist = [], sel = null, view = null, playing = false;
   let mode = 'local'; // 'local' | 'ai' | 'online'
   let side = 'J', aiSeat = 1; // against the computer: your choice (J, O or R) and the computer's seat
+  const LV = ['easy', 'medium', 'hard'], LVNAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+  let level = 'medium';
+  try { const v = localStorage.getItem('tzu:level'); if (LV.includes(v)) level = v; } catch { }
   // Online: code, token, my seat, server version, waiting on a request, poll timer
   const OL = { code: null, token: null, you: -1, v: -1, seats: [false, false], busy: false, timer: null, err: '' };
   const API = '/api/game';
@@ -135,7 +131,7 @@ if ($('board')) {
   }
   function aiTurn() {
     if (mode !== 'ai' || S.turn !== aiSeat || S.winner !== null || playing) return;
-    const m = choose(S.b, aiSeat, S.chainAt, .15);
+    const m = choose(S.b, aiSeat, S.chainAt, level);
     if (!m) { applyStop(S); render(); return; }
     localMove(m.src, m.d);
   }
@@ -269,7 +265,7 @@ if ($('board')) {
       const lab = c ? `${c.n} ${NAMES[c.o]} stone${c.n > 1 ? 's' : ''}` : 'empty';
       return `<button class="${cls.join(' ')}" data-i="${i}" aria-label="Row ${Math.floor(i / N) + 1}, column ${i % N + 1}: ${lab}${m ? ', move ' + DIRS[m.d][2] : ''}">${discs(c)}${extra}</button>`;
     }).join('');
-    const tag = q => mode === 'ai' ? (q === aiSeat ? 'computer' : 'you') : mode === 'online' && OL.code ? (q === OL.you ? 'you' : OL.seats[q] ? 'opponent' : 'open seat') : '';
+    const tag = q => mode === 'ai' ? (q === aiSeat ? `computer · ${LVNAME[level].toLowerCase()}` : 'you') : mode === 'online' && OL.code ? (q === OL.you ? 'you' : OL.seats[q] ? 'opponent' : 'open seat') : '';
     $('players').innerHTML = [0, 1].map(q => { const n = count(b, q); return `<div class="pl${S.winner === null && p === q ? ' act' : ''}"><h3><span class="chip p${q}"></span>${NAMES[q]}${tag(q) ? `<em>${tag(q)}</em>` : ''}</h3><small>${n} stone${n === 1 ? '' : 's'} on board<br>${S.cap[q]} captured</small></div>`; }).join('');
     const left = QUIET - S.quiet, lowNow = Math.min(count(S.b, 0), count(S.b, 1)) <= LOW;
     $('clock').textContent = S.winner === null && lowNow ? `Endgame countdown: ${left} move${left === 1 ? '' : 's'} left without a capture, then most stones wins.` : '';
@@ -294,7 +290,9 @@ if ($('board')) {
     $('reset').textContent = online ? 'Rematch' : 'New game';
     $('reset').hidden = online && !(OL.code && OL.you >= 0 && S.winner !== null);
     ['vsFriend', 'vsAI', 'vsOnline'].forEach((id, k) => $(id).setAttribute('aria-pressed', mode === ['local', 'ai', 'online'][k]));
-    $('sideRow').hidden = mode !== 'ai';
+    $('sideRow').hidden = $('levelRow').hidden = mode !== 'ai';
+    LV.forEach(l => $('lv_' + l).setAttribute('aria-pressed', level === l));
+    $('levelHint').textContent = { easy: 'Plays loosely and often misses captures. Good for learning the game.', medium: 'Takes any capture it sees, but leaves its own stacks open to attack.', hard: 'Takes captures and guards its stacks. A real fight.' }[level];
     ['sideJ', 'sideO', 'sideR'].forEach((id, k) => $(id).setAttribute('aria-pressed', side === 'JOR'[k]));
     if (mode === 'ai' && p === aiSeat && S.winner === null && !playing) setTimeout(aiTurn, 650);
   }
@@ -314,6 +312,12 @@ if ($('board')) {
   const newGame = () => { S = fresh(); hist = []; sel = null; pickSides(); render(); };
   $('reset').addEventListener('click', () => { if (playing) return; if (mode === 'online') olRematch(); else newGame(); });
   ['sideJ', 'sideO', 'sideR'].forEach((id, k) => $(id).addEventListener('click', () => { if (playing) return; side = 'JOR'[k]; newGame(); }));
+  LV.forEach(l => $('lv_' + l).addEventListener('click', () => {
+    if (playing) return;
+    level = l;
+    try { localStorage.setItem('tzu:level', l); } catch { }
+    newGame();
+  }));
   $('vsFriend').addEventListener('click', () => setMode('local'));
   $('vsAI').addEventListener('click', () => setMode('ai'));
   $('vsOnline').addEventListener('click', () => setMode('online'));
