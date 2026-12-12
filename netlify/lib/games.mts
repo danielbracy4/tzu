@@ -8,6 +8,8 @@ export type Game = {
   t: (string | null)[]; // secret seat tokens: [Jade, Onyx]
   last: any;            // the latest move, so browsers can animate it
   offer: number | null; // seat that has offered a draw
+  prev?: { S: any; by: number } | null; // state before the last completed turn, for that player's one undo
+  turnStart?: any;      // state at the start of the turn in progress
   created: number;
   updated: number;
 };
@@ -58,5 +60,5 @@ export const markSeen = (code: string, seat: number) => seen().set(`${code}-${se
 
 export function view(code: string, g: Game, token?: string | null, gone?: (number | null)[]) {
   const seat = token ? g.t.indexOf(token) : -1;
-  return { code, state: g.S, version: g.v, seats: [!!g.t[0], !!g.t[1]], last: g.last, offer: g.offer, you: seat, away: gone ?? [null, null] };
+  return { code, state: g.S, version: g.v, seats: [!!g.t[0], !!g.t[1]], last: g.last, offer: g.offer, undoBy: g.prev ? g.prev.by : null, you: seat, away: gone ?? [null, null] };
 }

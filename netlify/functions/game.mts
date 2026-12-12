@@ -7,6 +7,7 @@
 //     resign                          -> you lose
 //     offer / accept / decline        -> draw offers ("decline" also withdraws your own offer)
 //     claim                           -> win if your opponent has been gone for CLAIM_AFTER seconds
+//     undo                            -> take back your last turn, once per game, before your opponent moves
 //     rematch                         -> new game with sides swapped
 //
 // Every move is checked with the same rules engine the browser uses, so a player can only
@@ -66,8 +67,12 @@ export default async (req: Request) => {
         if (g.S.turn !== seat) return respond(409, { error: "It's not your turn." });
         const a = body.action ?? {};
         const before = JSON.parse(JSON.stringify(g.S.b));
+        const startOfTurn = g.S.chainAt === null ? JSON.parse(JSON.stringify(g.S)) : null;
         const ok = a.type === "sow" ? !!applySow(g.S, a.src, a.d, false) : a.type === "stop" ? applyStop(g.S) : false;
         if (!ok) return reply({ error: "That move isn't allowed." }, 400);
+        if (startOfTurn) g.turnStart = startOfTurn;
+        if (g.prev && g.prev.by !== seat) g.prev = null; // your opponent has moved, so your undo is gone
+        if (g.S.turn !== seat || g.S.winner !== null) { g.prev = { S: g.turnStart, by: seat }; g.turnStart = null; }
         g.last = a.type === "sow" ? { type: "sow", src: a.src, d: a.d, p: seat, v: g.v + 1, before } : { type: "stop", p: seat, v: g.v + 1 };
         g.offer = null; // making a move cancels any draw offer
         return commit();
@@ -100,11 +105,23 @@ export default async (req: Request) => {
         g.offer = null; g.last = null;
         return commit();
       }
+      case "undo": {
+        if (!playing) return respond(409, { error: "There's no game in progress." });
+        const used = [...(g.S.undos ?? [0, 0])];
+        if (used[seat]) return respond(409, { error: "You've already used your undo this game." });
+        if (!g.prev || g.prev.by !== seat || g.S.turn === seat || g.S.chainAt !== null) return respond(409, { error: "You can only undo your last turn, before your opponent moves." });
+        used[seat] = 1;
+        g.S = g.prev.S;
+        g.S.undos = used;
+        g.S.msg = `${NAMES[seat]} took back their last turn.`;
+        g.prev = null; g.offer = null; g.last = null;
+        return commit();
+      }
       case "rematch":
         if (g.S.winner === null) return respond(409, { error: "The game isn't over yet." });
         g.S = fresh();
         g.t.reverse(); // swap sides so the other player moves first
-        g.offer = null; g.last = null;
+        g.offer = null; g.last = null; g.prev = null; g.turnStart = null;
         return commit();
     }
     return reply({ error: "Unknown request." }, 400);

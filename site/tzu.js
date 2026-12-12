@@ -157,16 +157,17 @@ if ($('board')) {
 
   /* local and computer moves */
   function localMove(src, d) {
-    hist.push(JSON.stringify(S));
+    const snap = S.chainAt === null ? { S: JSON.stringify(S), by: S.turn } : null; // the start of a turn
     const before = S.b, p = S.turn;
     const m = applySow(S, src, d, false);
-    if (!m) { hist.pop(); return; }
+    if (!m) return;
+    if (snap) hist.push(snap);
     sel = myTurn() ? S.chainAt : null; // only the person playing gets the chained stack selected
     animate(sow(before, p, src, d, true).snaps);
   }
   function localStop() {
     if (S.chainAt === null || playing) return;
-    hist.push(JSON.stringify(S)); applyStop(S); sel = null; render();
+    applyStop(S); sel = null; render();
   }
   function aiTurn() {
     if (mode !== 'ai' || S.turn !== aiSeat || S.winner !== null || playing) return;
@@ -195,6 +196,7 @@ if ($('board')) {
     if (typeof g.you === 'number' && g.you >= 0) OL.you = g.you;
     OL.seats = g.seats;
     OL.offer = g.offer ?? null;
+    OL.undoBy = g.undoBy ?? null;
     if (g.away) OL.away = g.away;
     if (g.version === OL.v) return render();
     const L = g.last, stepBehind = OL.v >= 0 && g.version === OL.v + 1;
@@ -254,7 +256,7 @@ if ($('board')) {
       if (!ok) OL.err = data.error;
       OL.busy = false;
       if (ok && action.type === 'sow') {
-        OL.v = data.version; OL.seats = data.seats; OL.offer = data.offer ?? null; S = data.state; sel = S.turn === OL.you ? S.chainAt : null;
+        OL.v = data.version; OL.seats = data.seats; OL.offer = data.offer ?? null; OL.undoBy = data.undoBy ?? null; S = data.state; sel = S.turn === OL.you ? S.chainAt : null;
         animate(sow(before, p, action.src, action.d, true).snaps);
       } else receive(data, false);
     } catch (e) { OL.err = e.message; OL.busy = false; render(); }
@@ -293,7 +295,9 @@ if ($('board')) {
     $('olResign').textContent = OL.confirmResign ? 'Tap again to resign' : 'Resign';
     $('olResign').classList.toggle('danger', !!OL.confirmResign);
     $('olClaim').hidden = !(inGame && gone !== null && gone >= CLAIM_AFTER);
-    ['olOffer', 'olAccept', 'olDecline', 'olWithdraw', 'olResign', 'olClaim'].forEach(id => $(id).disabled = OL.busy);
+    // You may take back your turn until your opponent starts theirs, once per game.
+    $('olUndo').hidden = !(inGame && OL.undoBy === OL.you && S.turn !== OL.you && S.chainAt === null && !(S.undos || [0, 0])[OL.you]);
+    ['olOffer', 'olAccept', 'olDecline', 'olWithdraw', 'olResign', 'olClaim', 'olUndo'].forEach(id => $(id).disabled = OL.busy);
   }
 
   /* guided first game: each lesson sets up a position and allows only the move being taught */
@@ -350,6 +354,18 @@ if ($('board')) {
     setMode('ai');
   }
 
+  // One undo per player per game. Against the computer it takes back your last turn and its reply.
+  function undoTarget() {
+    if (mode !== 'local' && mode !== 'ai') return null;
+    const human = 1 - aiSeat;
+    if (mode === 'ai' && S.turn !== human && S.winner === null) return null; // wait for the computer
+    let idx = hist.length - 1;
+    if (mode === 'ai') while (idx >= 0 && hist[idx].by !== human) idx--;
+    if (idx < 0) return null;
+    const by = hist[idx].by;
+    return (S.undos || [0, 0])[by] ? null : { idx, by };
+  }
+
   /* input */
   function click(i) {
     if (mode === 'learn') return lessonClick(i);
@@ -402,8 +418,9 @@ if ($('board')) {
       const lab = c ? `${c.n} ${NAMES[c.o]} stone${c.n > 1 ? 's' : ''}` : 'empty';
       return `<button class="${cls.join(' ')}" data-i="${i}" aria-label="Row ${Math.floor(i / N) + 1}, column ${i % N + 1}: ${lab}${m ? ', move ' + DIRS[m.d][2] : ''}">${discs(c)}${extra}</button>`;
     }).join('');
+    const showUndo = q => mode === 'local' || (mode === 'ai' && q !== aiSeat) || (mode === 'online' && OL.code && OL.seats[q]);
     const tag = q => mode === 'ai' ? (q === aiSeat ? `computer · ${LVNAME[level].toLowerCase()}` : 'you') : mode === 'online' && OL.code ? (q === OL.you ? 'you' : OL.seats[q] ? 'opponent' : 'open seat') : '';
-    $('players').innerHTML = [0, 1].map(q => { const n = count(b, q); return `<div class="pl${S.winner === null && p === q ? ' act' : ''}"><h3><span class="chip p${q}"></span>${NAMES[q]}${tag(q) ? `<em>${tag(q)}</em>` : ''}</h3><small>${n} stone${n === 1 ? '' : 's'} on board<br>${S.cap[q]} captured</small></div>`; }).join('');
+    $('players').innerHTML = [0, 1].map(q => { const n = count(b, q); return `<div class="pl${S.winner === null && p === q ? ' act' : ''}"><h3><span class="chip p${q}"></span>${NAMES[q]}${tag(q) ? `<em>${tag(q)}</em>` : ''}</h3><small>${n} stone${n === 1 ? '' : 's'} on board<br>${S.cap[q]} captured${showUndo(q) ? `<br>${(S.undos || [0, 0])[q] ? 'Undo used' : '1 undo left'}` : ''}</small></div>`; }).join('');
     const left = QUIET - S.quiet, lowNow = Math.min(count(S.b, 0), count(S.b, 1)) <= LOW;
     $('clock').textContent = S.winner === null && lowNow ? `Endgame countdown: ${left} move${left === 1 ? '' : 's'} left without a capture, then most stones wins.` : '';
     $('clock').classList.toggle('warn', left <= 4);
@@ -436,7 +453,9 @@ if ($('board')) {
     $('olCreate').disabled = OL.busy;
     $('stop').hidden = !(S.chainAt !== null && live) || learn;
     $('undo').hidden = online;
-    $('undo').disabled = !hist.length || playing;
+    const u = undoTarget();
+    $('undo').disabled = !u || playing;
+    $('undo').textContent = mode === 'ai' ? 'Undo my last turn' : u ? `Undo ${NAMES[u.by]}’s turn` : 'Undo';
     $('reset').textContent = online ? 'Rematch' : 'New game';
     $('reset').hidden = online && !(OL.code && OL.you >= 0 && S.winner !== null);
     ['vsFriend', 'vsAI', 'vsOnline'].forEach((id, k) => $(id).setAttribute('aria-pressed', mode === ['local', 'ai', 'online'][k]));
@@ -458,9 +477,15 @@ if ($('board')) {
   $('board').addEventListener('click', e => { const c = e.target.closest('.cell'); if (c) click(+c.dataset.i); });
   $('stop').addEventListener('click', stopChain);
   $('undo').addEventListener('click', () => {
-    if (!hist.length || playing) return;
-    do S = JSON.parse(hist.pop()); while (mode === 'ai' && S.turn === aiSeat && hist.length);
-    sel = S.chainAt; render();
+    const u = undoTarget();
+    if (!u || playing) return;
+    const used = [...(S.undos || [0, 0])];
+    used[u.by] = 1;
+    S = JSON.parse(hist[u.idx].S);
+    hist = hist.slice(0, u.idx);
+    S.undos = used;
+    S.msg = `${NAMES[u.by]} took back a turn.`;
+    sel = null; render();
   });
   const newGame = () => { S = fresh(); hist = []; sel = null; pickSides(); render(); };
   $('reset').addEventListener('click', () => { if (playing) return; if (mode === 'online') olRematch(); else newGame(); });
@@ -485,6 +510,7 @@ if ($('board')) {
   $('olDecline').addEventListener('click', () => olOp('decline'));
   $('olWithdraw').addEventListener('click', () => olOp('decline'));
   $('olClaim').addEventListener('click', () => olOp('claim'));
+  $('olUndo').addEventListener('click', () => olOp('undo'));
   $('olResign').addEventListener('click', () => {
     // Two taps to resign, so it can't happen by accident.
     if (!OL.confirmResign) { OL.confirmResign = true; render(); setTimeout(() => { OL.confirmResign = false; render(); }, 4000); return; }

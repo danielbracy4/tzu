@@ -36,7 +36,7 @@ Players take turns, Jade first. On your turn, move one of your stacks.
 
 ## Online play
 
-A game is created at `/api/new` and played through `/api/game`, both Netlify Functions that store games in Netlify Blobs. Every move is checked with the same rules engine the browser uses. Browsers check for updates every 1.5 seconds and report when each player was last connected; if an opponent is gone for 2 minutes, the other player can claim the win. Players can also resign (two taps) or offer a draw. Sides are random, and rematches swap them.
+A game is created at `/api/new` and played through `/api/game`, both Netlify Functions that store games in Netlify Blobs. Every move is checked with the same rules engine the browser uses. Browsers check for updates every 1.5 seconds and report when each player was last connected; if an opponent is gone for 2 minutes, the other player can claim the win. Players can also resign (two taps), offer a draw, or take back their last turn once per game, as long as their opponent hasn't started moving. Sides are random, and rematches swap them.
 
 ## Usage counts
 

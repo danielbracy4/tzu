@@ -44,7 +44,8 @@ export const allMoves = (b, p) => b.flatMap((c, i) => c && c.o === p ? moves(b, 
 export const hasMove = (b, p) => b.some((c, i) => c && c.o === p && moves(b, p, i).length);
 
 // turns counts finished turns. The game's very first move may not chain (this balances the first-move advantage).
-export const fresh = () => ({ b: startBoard(), turn: 0, cap: [0, 0], winner: null, why: '', last: [], msg: '', chainAt: null, chains: 0, took: false, quiet: 0, turns: 0 });
+// undos marks whether each player has used their one undo this game.
+export const fresh = () => ({ b: startBoard(), turn: 0, cap: [0, 0], winner: null, why: '', last: [], msg: '', chainAt: null, chains: 0, took: false, quiet: 0, turns: 0, undos: [0, 0] });
 export const firstMove = S => S.turns === 0;
 
 export function endTurn(S) {
