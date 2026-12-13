@@ -3,7 +3,7 @@
 //   GET  /api/game?code=ABCDE         -> the game (send x-tzu-token to learn your seat and check in)
 //   POST /api/game {op, code, token, ...}
 //     join                            -> take the open seat (or get your seat back)
-//     move {version, action}          -> action is {type:"sow",src,d} or {type:"stop"}
+//     move {version, action}          -> Tzu: {type:"sow",src,d} or {type:"stop"}; Mancala: {type:"pit",pit}
 //     resign                          -> you lose
 //     offer / accept / decline        -> draw offers ("decline" also withdraws your own offer)
 //     claim                           -> win if your opponent has been gone for CLAIM_AFTER seconds
@@ -13,8 +13,9 @@
 // Every move is checked with the same rules engine the browser uses, so a player can only
 // move on their own turn and only make legal moves.
 import type { Config } from "@netlify/functions";
-import { NAMES, applySow, applyStop, fresh } from "../../site/engine.js";
-import { away, cleanCode, load, markSeen, reply, save, view } from "../lib/games.mts";
+import { NAMES, applySow, applyStop } from "../../site/engine.js";
+import { mApply } from "../../site/mancala.js";
+import { away, cleanCode, load, markSeen, newState, reply, save, view } from "../lib/games.mts";
 
 const CLAIM_AFTER = 120; // seconds an opponent must be gone before you can claim the win
 
@@ -66,14 +67,18 @@ export default async (req: Request) => {
         if (!playing) return respond(409, { error: g.S.winner === null ? "Wait for your opponent to join." : "The game is over." });
         if (g.S.turn !== seat) return respond(409, { error: "It's not your turn." });
         const a = body.action ?? {};
-        const before = JSON.parse(JSON.stringify(g.S.b));
-        const startOfTurn = g.S.chainAt === null ? JSON.parse(JSON.stringify(g.S)) : null;
-        const ok = a.type === "sow" ? !!applySow(g.S, a.src, a.d, false) : a.type === "stop" ? applyStop(g.S) : false;
+        const mancala = g.S.game === "mancala";
+        const before = JSON.parse(JSON.stringify(mancala ? g.S.p : g.S.b));
+        // A turn can span several moves (Tzu chains, Mancala free turns); remember where it started, for undo.
+        const startOfTurn = g.S.chainAt === null && !g.S.again ? JSON.parse(JSON.stringify(g.S)) : null;
+        const ok = mancala ? a.type === "pit" && !!mApply(g.S, a.pit, false)
+          : a.type === "sow" ? !!applySow(g.S, a.src, a.d, false) : a.type === "stop" ? applyStop(g.S) : false;
         if (!ok) return reply({ error: "That move isn't allowed." }, 400);
         if (startOfTurn) g.turnStart = startOfTurn;
         if (g.prev && g.prev.by !== seat) g.prev = null; // your opponent has moved, so your undo is gone
         if (g.S.turn !== seat || g.S.winner !== null) { g.prev = { S: g.turnStart, by: seat }; g.turnStart = null; }
-        g.last = a.type === "sow" ? { type: "sow", src: a.src, d: a.d, p: seat, v: g.v + 1, before } : { type: "stop", p: seat, v: g.v + 1 };
+        g.last = a.type === "sow" ? { type: "sow", src: a.src, d: a.d, p: seat, v: g.v + 1, before }
+          : a.type === "pit" ? { type: "pit", pit: a.pit, p: seat, v: g.v + 1, before } : { type: "stop", p: seat, v: g.v + 1 };
         g.offer = null; // making a move cancels any draw offer
         return commit();
       }
@@ -109,7 +114,7 @@ export default async (req: Request) => {
         if (!playing) return respond(409, { error: "There's no game in progress." });
         const used = [...(g.S.undos ?? [0, 0])];
         if (used[seat]) return respond(409, { error: "You've already used your undo this game." });
-        if (!g.prev || g.prev.by !== seat || g.S.turn === seat || g.S.chainAt !== null) return respond(409, { error: "You can only undo your last turn, before your opponent moves." });
+        if (!g.prev || g.prev.by !== seat || g.S.turn === seat || g.S.chainAt !== null || g.S.again) return respond(409, { error: "You can only undo your last turn, before your opponent moves." });
         used[seat] = 1;
         g.S = g.prev.S;
         g.S.undos = used;
@@ -119,7 +124,7 @@ export default async (req: Request) => {
       }
       case "rematch":
         if (g.S.winner === null) return respond(409, { error: "The game isn't over yet." });
-        g.S = fresh(g.S.variant); // same setup as the game just played
+        g.S = newState(g.S.game === "mancala" ? "mancala" : g.S.variant); // same game as the one just played
         g.t.reverse(); // swap sides so the other player moves first
         g.offer = null; g.last = null; g.prev = null; g.turnStart = null;
         return commit();

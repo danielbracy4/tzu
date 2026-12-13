@@ -1,6 +1,7 @@
 // Tzu website script: rule diagrams, the self-playing demo, and the game (local, computer and online).
-import { N, NAMES, QUIET, LOW, DIRS, VARIANTS, count, startBoard, sow, moves, hasMove, fresh, firstMove, applySow, applyStop } from './engine.js';
+import { N, NAMES, QUIET, LOW, DIRS, count, startBoard, sow, moves, hasMove, fresh, firstMove, applySow, applyStop } from './engine.js';
 import { choose } from './ai.js';
+import { mFresh, mMoves, mSow, mApply, mChoose, isPit, STORE } from './mancala.js';
 
 const $ = id => document.getElementById(id);
 // Anonymous usage counts: sends only an event name (no cookies, no IDs). See netlify/functions/hit.mts.
@@ -115,14 +116,18 @@ if ($('demo')) {
 
 /* --- the game --- */
 if ($('board')) {
-  // Which starting setups this page offers: the Play page has only 'classic'; the Experimental page lists its experiments.
-  const PAGE_VARIANTS = ($('board').dataset.variants || 'classic').split(',');
-  let variant = PAGE_VARIANTS[0];
-  const VARIANT_INFO = {
-    classic: 'The real game: one camp each, 10 stones a side. Here for comparison.',
-    four: 'Each player starts with two camps, one in each near corner: 20 stones a side, 40 in total. The armies start touching on the left and right edges. In computer tests, Onyx (moving second) wins about 6 games in 10.',
+  // The three games on offer: Tzu with 20 stones (the original), Tzu with 40 stones (four corners) and Mancala.
+  const GAMES = ['classic', 'four', 'mancala'];
+  const GAME_INFO = {
+    classic: 'The original: one corner camp each, 10 stones a side.',
+    four: 'A bigger battle: two corner camps each, 20 stones a side. The armies start touching on the left and right edges.',
+    mancala: 'The classic: sow seeds counterclockwise into the pits and your store. Last seed in your store: go again. Last seed in an empty pit of yours: take it and everything opposite. Most seeds in your store wins.',
   };
-  let S = fresh(variant), hist = [], sel = null, view = null, playing = false;
+  let variant = 'classic';
+  try { const v = new URLSearchParams(location.search).get('v') || localStorage.getItem('tzu:game'); if (GAMES.includes(v)) variant = v; } catch { }
+  const newState = v => (v === 'mancala' ? mFresh() : fresh(v));
+  const isM = () => S.game === 'mancala';
+  let S = newState(variant), hist = [], sel = null, view = null, playing = false;
   let mode = 'local'; // 'local' | 'ai' | 'online'
   let side = 'J', aiSeat = 1; // against the computer: your choice (J, O or R) and the computer's seat
   const LV = ['easy', 'medium', 'hard'], LVNAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
@@ -172,12 +177,20 @@ if ($('board')) {
     sel = myTurn() ? S.chainAt : null; // only the person playing gets the chained stack selected
     animate(sow(before, p, src, d, true).snaps);
   }
+  function localPit(pit) { // Mancala
+    const snap = !S.again ? { S: JSON.stringify(S), by: S.turn } : null; // the start of a turn
+    const before = S.p, who = S.turn;
+    if (!mApply(S, pit, false)) return;
+    if (snap) hist.push(snap);
+    animate(mSow(before, who, pit, true).snaps);
+  }
   function localStop() {
     if (S.chainAt === null || playing) return;
     applyStop(S); sel = null; render();
   }
   function aiTurn() {
     if (mode !== 'ai' || S.turn !== aiSeat || S.winner !== null || playing) return;
+    if (isM()) return localPit(mChoose(S, level));
     const m = choose(S.b, aiSeat, S.chainAt, level);
     if (!m) { applyStop(S); render(); return; }
     localMove(m.src, m.d);
@@ -209,8 +222,10 @@ if ($('board')) {
     const L = g.last, stepBehind = OL.v >= 0 && g.version === OL.v + 1;
     OL.v = g.version;
     S = g.state; sel = S.turn === OL.you ? S.chainAt : null;
+    variant = S.variant || (S.game === 'mancala' ? 'mancala' : 'classic'); // show the game you joined
     OL.confirmResign = false;
     if (animateLast && stepBehind && L && L.type === 'sow' && L.before) animate(sow(L.before, L.p, L.src, L.d, true).snaps);
+    else if (animateLast && stepBehind && L && L.type === 'pit' && L.before) animate(mSow(L.before, L.p, L.pit, true).snaps);
     else render();
   }
   async function poll() {
@@ -257,14 +272,14 @@ if ($('board')) {
   async function olSend(action) {
     if (OL.busy) return;
     OL.busy = true; OL.err = '';
-    const before = S.b, p = S.turn;
+    const before = isM() ? S.p : S.b, p = S.turn;
     try {
       const { ok, data } = await api({ op: 'move', code: OL.code, token: OL.token, version: OL.v, action });
       if (!ok) OL.err = data.error;
       OL.busy = false;
-      if (ok && action.type === 'sow') {
+      if (ok && (action.type === 'sow' || action.type === 'pit')) {
         OL.v = data.version; OL.seats = data.seats; OL.offer = data.offer ?? null; OL.undoBy = data.undoBy ?? null; S = data.state; sel = S.turn === OL.you ? S.chainAt : null;
-        animate(sow(before, p, action.src, action.d, true).snaps);
+        animate(action.type === 'pit' ? mSow(before, p, action.pit, true).snaps : sow(before, p, action.src, action.d, true).snaps);
       } else receive(data, false);
     } catch (e) { OL.err = e.message; OL.busy = false; render(); }
   }
@@ -282,7 +297,7 @@ if ($('board')) {
   function olLeave() {
     clearInterval(OL.timer);
     Object.assign(OL, { code: null, token: null, you: -1, v: -1, seats: [false, false], offer: null, away: [null, null], err: '', confirmResign: false });
-    setURL(null); S = fresh(variant); sel = null; render();
+    setURL(null); S = newState(variant); sel = null; render();
   }
   const ago = s => s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} minute${s < 120 ? '' : 's'}`;
   // Presence, draw offers, resign and claim controls for the online panel.
@@ -303,7 +318,7 @@ if ($('board')) {
     $('olResign').classList.toggle('danger', !!OL.confirmResign);
     $('olClaim').hidden = !(inGame && gone !== null && gone >= CLAIM_AFTER);
     // You may take back your turn until your opponent starts theirs, once per game.
-    $('olUndo').hidden = !(inGame && OL.undoBy === OL.you && S.turn !== OL.you && S.chainAt === null && !(S.undos || [0, 0])[OL.you]);
+    $('olUndo').hidden = !(inGame && OL.undoBy === OL.you && S.turn !== OL.you && S.chainAt === null && !S.again && !(S.undos || [0, 0])[OL.you]);
     ['olOffer', 'olAccept', 'olDecline', 'olWithdraw', 'olResign', 'olClaim', 'olUndo'].forEach(id => $(id).disabled = OL.busy);
   }
 
@@ -377,6 +392,10 @@ if ($('board')) {
   function click(i) {
     if (mode === 'learn') return lessonClick(i);
     if (S.winner !== null || playing || OL.busy || !myTurn()) return;
+    if (isM()) { // Mancala: tap one of your pits to sow it
+      if (!mMoves(S).includes(i)) return;
+      return mode === 'online' ? olSend({ type: 'pit', pit: i }) : localPit(i);
+    }
     const p = S.turn, c = S.b[i];
     if (sel !== null) {
       const m = moves(S.b, p, sel).find(m => m.end === i);
@@ -392,7 +411,7 @@ if ($('board')) {
   }
 
   function statusText(human) {
-    const p = S.turn, who = NAMES[p];
+    const p = S.turn, who = NAMES[p], what = isM() ? 'pits' : 'stacks';
     const CHAIN_HELP = ' Sow that stack again in any direction, or tap it to stop.';
     if (mode === 'online') {
       if (!OL.code) return 'Create an online game, or join one with a code.';
@@ -401,16 +420,42 @@ if ($('board')) {
       if (playing) return S.msg;
       if (S.turn !== OL.you) return (S.msg ? S.msg + ' ' : '') + `Waiting for ${who}…`;
       if (S.chainAt !== null) return S.msg + CHAIN_HELP;
-      return (S.msg ? S.msg + ' ' : '') + (sel === null ? 'Your turn: tap one of your stacks.' : 'Tap a glowing square to sow there.');
+      return (S.msg ? S.msg + ' ' : '') + (sel === null ? `Your turn: tap one of your ${what}.` : 'Tap a glowing square to sow there.');
     }
     if (playing) return S.msg;
     if (S.chainAt !== null && human) return S.msg + CHAIN_HELP;
     if (!human) return (S.msg ? S.msg + ' ' : '') + (S.chainAt !== null ? `${NAMES[aiSeat]} may sow again…` : `${NAMES[aiSeat]} is thinking…`);
-    return (S.msg ? S.msg + ' ' : '') + (sel === null ? `${who}'s turn: tap one of your stacks.` : moves(S.b, p, sel).length ? `${who}: tap a glowing square to sow there.` : 'That stack has no legal move. Pick another.');
+    return (S.msg ? S.msg + ' ' : '') + (sel === null ? `${who}'s turn: tap one of your ${what}.` : moves(S.b, p, sel).length ? `${who}: tap a glowing square to sow there.` : 'That stack has no legal move. Pick another.');
+  }
+
+  // Mancala board: Onyx's pits along the top (right to left), Jade's along the bottom, stores at the ends.
+  const BEAD = ['#d8ecd0', '#c0392b', '#e3ad42', '#3fa7d6', '#2b272d', '#9b6bd1'];
+  function beads(n, i) {
+    const shown = Math.min(n, 15);
+    return Array.from({ length: shown }, (_, k) => {
+      const a = (k * 137.5 + i * 41) % 360, r = 6 + (k % 5) * 6.5; // a loose spiral, the same every time
+      return `<i class="bead" style="left:${50 + r * Math.cos(a * Math.PI / 180)}%;top:${46 + r * Math.sin(a * Math.PI / 180)}%;background:${BEAD[(k + i) % BEAD.length]}"></i>`;
+    }).join('');
+  }
+  function renderMancala(live) {
+    const P = view ? view.p : S.p, playable = live ? mMoves(S) : [];
+    $('board').innerHTML = P.map((n, i) => {
+      const store = i === 6 || i === 13;
+      const col = store ? (i === 13 ? 1 : 8) : i < 6 ? i + 2 : 14 - i, row = store ? '1 / 3' : i < 6 ? 2 : 1;
+      const cls = ['cell', store ? 'store' : 'pit'];
+      if (playable.includes(i)) cls.push('own');
+      if (!view && S.last.includes(i)) cls.push('last');
+      if (view && view.hi === i) cls.push('hi');
+      const owner = store ? (i === 6 ? 'Jade' : 'Onyx') : i < 6 ? 'Jade' : 'Onyx';
+      const lab = `${owner}'s ${store ? 'store' : 'pit'}: ${n} seed${n === 1 ? '' : 's'}`;
+      return `<button class="${cls.join(' ')}" data-i="${i}" style="grid-column:${col};grid-row:${row}" aria-label="${lab}">${store ? `<span class="sl">${owner}</span>` : ''}${beads(n, i)}<span class="mc">${n}</span></button>`;
+    }).join('');
   }
 
   function render() {
     if (!view) track();
+    $('board').classList.toggle('mancala', isM());
+    if (isM()) return renderShared(null, S.turn, myTurn());
     const b = view ? view.b : S.b, p = S.turn, human = myTurn(), live = S.winner === null && !playing && human && !OL.busy;
     const learn = mode === 'learn';
     const mv = sel !== null && live && !(learn && tut.done) ? moves(S.b, p, sel).filter(m => !learn || m.d === TUT[tut.i].d) : [];
@@ -425,10 +470,18 @@ if ($('board')) {
       const lab = c ? `${c.n} ${NAMES[c.o]} stone${c.n > 1 ? 's' : ''}` : 'empty';
       return `<button class="${cls.join(' ')}" data-i="${i}" aria-label="Row ${Math.floor(i / N) + 1}, column ${i % N + 1}: ${lab}${m ? ', move ' + DIRS[m.d][2] : ''}">${discs(c)}${extra}</button>`;
     }).join('');
+    renderShared(b, p, human);
+  }
+
+  // Everything around the board: player cards, status, controls. b is the Tzu board being shown (null for Mancala).
+  function renderShared(b, p, human) {
+    const live = S.winner === null && !playing && human && !OL.busy, learn = mode === 'learn';
+    if (isM()) renderMancala(live);
     const showUndo = q => mode === 'local' || (mode === 'ai' && q !== aiSeat) || (mode === 'online' && OL.code && OL.seats[q]);
     const tag = q => mode === 'ai' ? (q === aiSeat ? `computer · ${LVNAME[level].toLowerCase()}` : 'you') : mode === 'online' && OL.code ? (q === OL.you ? 'you' : OL.seats[q] ? 'opponent' : 'open seat') : '';
-    $('players').innerHTML = [0, 1].map(q => { const n = count(b, q); return `<div class="pl${S.winner === null && p === q ? ' act' : ''}"><h3><span class="chip p${q}"></span>${NAMES[q]}${tag(q) ? `<em>${tag(q)}</em>` : ''}</h3><small>${n} stone${n === 1 ? '' : 's'} on board<br>${S.cap[q]} captured${showUndo(q) ? `<br>${(S.undos || [0, 0])[q] ? 'Undo used' : '1 undo left'}` : ''}</small></div>`; }).join('');
-    const left = QUIET - S.quiet, lowNow = Math.min(count(S.b, 0), count(S.b, 1)) <= LOW;
+    const line = q => { if (isM()) { const st = (view ? view.p : S.p)[STORE[q]]; return `${st} in store<br>${S.cap[q]} captured`; } const n = count(b, q); return `${n} stone${n === 1 ? '' : 's'} on board<br>${S.cap[q]} captured`; };
+    $('players').innerHTML = [0, 1].map(q => { return `<div class="pl${S.winner === null && p === q ? ' act' : ''}"><h3><span class="chip p${q}"></span>${NAMES[q]}${tag(q) ? `<em>${tag(q)}</em>` : ''}</h3><small>${line(q)}${showUndo(q) ? `<br>${(S.undos || [0, 0])[q] ? 'Undo used' : '1 undo left'}` : ''}</small></div>`; }).join('');
+    const left = QUIET - S.quiet, lowNow = !isM() && Math.min(count(S.b, 0), count(S.b, 1)) <= LOW;
     $('clock').textContent = S.winner === null && lowNow ? `Endgame countdown: ${left} move${left === 1 ? '' : 's'} left without a capture, then most stones wins.` : '';
     $('clock').classList.toggle('warn', left <= 4);
     const st = $('status');
@@ -467,22 +520,24 @@ if ($('board')) {
     $('reset').hidden = online && !(OL.code && OL.you >= 0 && S.winner !== null);
     ['vsFriend', 'vsAI', 'vsOnline'].forEach((id, k) => $(id).setAttribute('aria-pressed', mode === ['local', 'ai', 'online'][k]));
     $('sideRow').hidden = $('levelRow').hidden = mode !== 'ai';
-    if ($('variantSeg')) {
-      $('variantSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === variant));
-      $('variantInfo').textContent = VARIANT_INFO[variant] || '';
-    }
+    $('gameSel').value = variant;
+    $('howto').hidden = isM(); // the tips below the board are about Tzu
+    $('gameInfo').textContent = GAME_INFO[variant] || '';
+    $('levelHint').dataset.game = isM() ? 'mancala' : 'tzu';
     let learned = false;
     try { learned = !!localStorage.getItem('tzu:learned'); } catch { }
     $('learnBtn').classList.toggle('fresh', !learned);
     LV.forEach(l => $('lv_' + l).setAttribute('aria-pressed', level === l));
-    $('levelHint').textContent = { easy: 'Plays loosely and often misses captures. Good for learning the game.', medium: 'Takes any capture it sees, but leaves its own stacks open to attack.', hard: 'Takes captures and guards its stacks. A real fight.' }[level];
+    $('levelHint').textContent = isM()
+      ? { easy: 'Plays mostly at random. Good for learning the game.', medium: 'Looks one move ahead for free turns and captures.', hard: 'Plans several moves ahead. A real fight.' }[level]
+      : { easy: 'Plays loosely and often misses captures. Good for learning the game.', medium: 'Takes any capture it sees, but leaves its own stacks open to attack.', hard: 'Takes captures and guards its stacks. A real fight.' }[level];
     ['sideJ', 'sideO', 'sideR'].forEach((id, k) => $(id).setAttribute('aria-pressed', side === 'JOR'[k]));
     if (mode === 'ai' && p === aiSeat && S.winner === null && !playing) setTimeout(aiTurn, 650);
   }
 
   function setMode(m) {
     if (mode === 'online' && m !== 'online' && OL.code) olLeave();
-    mode = m; S = fresh(variant); hist = []; sel = null; OL.err = ''; pickSides(); render();
+    mode = m; S = newState(variant); hist = []; sel = null; OL.err = ''; pickSides(); render();
   }
 
   $('board').addEventListener('click', e => { const c = e.target.closest('.cell'); if (c) click(+c.dataset.i); });
@@ -498,7 +553,7 @@ if ($('board')) {
     S.msg = `${NAMES[u.by]} took back a turn.`;
     sel = null; render();
   });
-  const newGame = () => { S = fresh(variant); hist = []; sel = null; pickSides(); render(); };
+  const newGame = () => { S = newState(variant); hist = []; sel = null; pickSides(); render(); };
   $('reset').addEventListener('click', () => { if (playing) return; if (mode === 'online') olRematch(); else newGame(); });
   ['sideJ', 'sideO', 'sideR'].forEach((id, k) => $(id).addEventListener('click', () => { if (playing) return; side = 'JOR'[k]; newGame(); }));
   LV.forEach(l => $('lv_' + l).addEventListener('click', () => {
@@ -508,17 +563,15 @@ if ($('board')) {
     newGame();
   }));
   $('vsFriend').addEventListener('click', () => setMode('local'));
-  // Experimental page: switch between setups (starts a new game; leaves any online game)
-  if ($('variantSeg')) {
-    $('variantSeg').innerHTML = PAGE_VARIANTS.map(v => `<button data-v="${v}">${VARIANTS[v].name}</button>`).join('');
-    $('variantSeg').addEventListener('click', e => {
-      const b = e.target.closest('button');
-      if (!b || playing || b.dataset.v === variant) return;
-      variant = b.dataset.v;
-      if (mode === 'online' && OL.code) olLeave();
-      newGame();
-    });
-  }
+  // Game picker: switching starts a new game (and leaves any online game or lesson)
+  $('gameSel').addEventListener('change', e => {
+    if (playing) { e.target.value = variant; return; }
+    variant = e.target.value;
+    try { localStorage.setItem('tzu:game', variant); } catch { }
+    if (mode === 'online' && OL.code) olLeave();
+    if (mode === 'learn') mode = 'local';
+    newGame();
+  });
   $('learnBtn').addEventListener('click', startTutorial);
   $('tutNext').addEventListener('click', lessonNext);
   $('tutExit').addEventListener('click', () => setMode('local'));

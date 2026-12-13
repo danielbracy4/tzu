@@ -22,7 +22,7 @@ Players take turns, Jade first. On your turn, move one of your stacks.
 |---|---|
 | `site/` | The website. `index`, `rules`, `play`, `strategy`, `set`, `feedback`, `privacy` and `404` pages |
 | `site/engine.js` | The rules engine, shared by the browser and the server. `VARIANTS` lists the starting setups |
-| `site/experiment.html` | Experimental page: the full game with experimental setups, never affecting the main game |
+| `site/mancala.js` | Mancala rules and computer player, shared by the browser and the server |
 | `site/ai.js` | The computer player, with Easy, Medium and Hard levels |
 | `site/tzu.js`, `site/style.css` | Page script (game, tutorial, online play, Sun Tzu sayings, usage counts) and styles |
 | `site/og.jpg` | Link preview image |
@@ -35,11 +35,15 @@ Players take turns, Jade first. On your turn, move one of your stacks.
 | `tools/og.html`, `tools/make-og.py` | Source and renderer for the link preview image |
 | `tools/ai-match.mjs` | Plays the computer levels against each other (`node tools/ai-match.mjs`) |
 
-## Experiments
+## Games
 
-The **Experimental** page plays the same game with other starting setups from `VARIANTS` in `site/engine.js`. To add one, add an entry to `VARIANTS`, add its description to `VARIANT_INFO` in `site/tzu.js`, and list it in the `play_section(...)` call for `experiment.html` in `tools/build.py`. Online games remember their setup, and rematches keep it. Current experiment:
+The Play page has a **Game** menu with three games, all playable against a friend, the computer (Easy, Medium, Hard) or online:
 
-- **Four corners** (`four`): each player gets a second camp, mirrored into the other near corner, for 20 stones each (40 total).
+- **Tzu · 20 stones** (`classic`): the original game.
+- **Tzu · 40 stones** (`four`): a second camp for each player in their other near corner, 20 stones a side. Setups live in `VARIANTS` in `site/engine.js`.
+- **Mancala** (`mancala`): the classic Kalah rules, in `site/mancala.js` with its own computer player.
+
+Online games remember which game they are, and rematches keep it. `play.html?v=four` or `?v=mancala` opens a game directly.
 
 ## Online play
 

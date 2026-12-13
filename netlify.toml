@@ -3,3 +3,9 @@
   publish = "site"
   functions = "netlify/functions"
   command = ""
+
+# The Experimental page was folded into the Play page's Game menu.
+[[redirects]]
+  from = "/experiment.html"
+  to = "/play.html?v=four"
+  status = 301

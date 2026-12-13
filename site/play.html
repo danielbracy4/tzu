@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Play · Tzu</title>
-<meta name="claude:search" content="Play Tzu with a friend on one screen, against the computer, or online with a friend on another device. Part of the website for Tzu, a two-player strategy board game styled like an old Chinese game set in red lacquer, rosewood and gold, with a random Sun Tzu quotation at the top of every page.">
-<meta name="description" content="Play Tzu with a friend on one screen, against the computer, or online with a friend on another device.">
+<meta name="claude:search" content="Play Tzu (20 or 40 stones) or classic Mancala with a friend on one screen, against the computer, or online with a friend on another device. Part of the website for Tzu, a two-player strategy board game styled like an old Chinese game set in red lacquer, rosewood and gold, with a random Sun Tzu quotation at the top of every page.">
+<meta name="description" content="Play Tzu (20 or 40 stones) or classic Mancala with a friend on one screen, against the computer, or online with a friend on another device.">
 <meta name="theme-color" content="#1d0b07">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tzu">
 <meta property="og:title" content="Play · Tzu">
-<meta property="og:description" content="Play Tzu with a friend on one screen, against the computer, or online with a friend on another device.">
+<meta property="og:description" content="Play Tzu (20 or 40 stones) or classic Mancala with a friend on one screen, against the computer, or online with a friend on another device.">
 <meta property="og:url" content="https://playtzu.com/play.html">
 <meta property="og:image" content="https://playtzu.com/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -26,7 +26,7 @@
 <body>
 <nav aria-label="Main"><div class="wrap">
   <a class="brand" href="index.html" aria-label="Tzu home"><span class="seal" aria-hidden="true">子</span>Tzu</a>
-  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="experiment.html">Experimental</a></div>
+  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a></div>
   <a class="cta" href="play.html" aria-current="page">Play</a>
 </div></nav>
 <aside class="saying" aria-label="A saying of Sun Tzu"><div class="wrap">
@@ -34,7 +34,7 @@
   <blockquote><p id="quote">“All warfare is based on deception.”</p><cite>Sun Tzu, <i>The Art of War</i></cite></blockquote>
 </div></aside>
 <header class="pagehead compact">
-  <div class="wrap"><span class="big" aria-hidden="true">弈</span><div><h1>Play Tzu</h1><p>Tap one of your stacks. Glowing squares show where its last stone will land, and labels warn you of a chain or a capture.</p></div></div>
+  <div class="wrap"><span class="big" aria-hidden="true">弈</span><div><h1>Play</h1><p>Choose a game and an opponent: Tzu with 20 or 40 stones, or classic Mancala. Against a friend, the computer, or online.</p></div></div>
   <svg class="mtn" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 120V70l90-25 70 15 110-45 90 35 60-12 120 48 100-40 80 20 140-55 110 42 70-15 160 50V120z" fill="#000" opacity=".14"/>
     <path d="M0 120V92l130-27 100 22 140-35 120 40 90-17 150 30 110-25 120 22 140-32 100 20V120z" fill="#000" opacity=".2"/>
@@ -46,6 +46,15 @@
   <div class="play">
     <div class="housing"><span class="fr t" aria-hidden="true">天</span><div class="board" id="board" data-variants="classic"></div><span class="fr b" aria-hidden="true">地</span></div>
     <div class="modes panel">
+      <div id="gameRow">
+        <label class="lab" for="gameSel">Game</label>
+        <select id="gameSel" class="gamesel">
+          <option value="classic">Tzu · 20 stones</option>
+          <option value="four">Tzu · 40 stones</option>
+          <option value="mancala">Mancala</option>
+        </select>
+        <p class="hint" id="gameInfo"></p>
+      </div>
       <button id="learnBtn" class="learn">New to Tzu? Learn in one minute</button>
       <div id="tutBox" class="tut" hidden>
         <div class="dots" id="tutDots" aria-hidden="true"></div>
@@ -94,7 +103,7 @@
       <button id="reset">New game</button>
     </div>
   </div>
-  <div class="howto">
+  <div class="howto" id="howto">
     <p><b>Pick a stack.</b> Your stacks have a dashed gold ring. Tap one to see where it can go.</p>
     <p><b>Pick a square.</b> Arrows show the direction. Red tags mean a capture, green a chain.</p>
     <p><b>Chains.</b> After a chain, sow the same stack again in any direction, or tap it again to stop. Each player gets one undo per game.</p>
@@ -104,7 +113,7 @@
 <footer><div class="wrap">
   <a class="brand" href="index.html" aria-label="Tzu home"><span class="seal" aria-hidden="true">子</span>Tzu</a>
   <p class="tagline">A game of sowing and siege for two players.</p>
-  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="experiment.html">Experimental</a><a href="play.html">Play</a><a href="feedback.html">Feedback</a><a href="privacy.html">Privacy</a></div>
+  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="play.html">Play</a><a href="feedback.html">Feedback</a><a href="privacy.html">Privacy</a></div>
   <p class="fine">Quotations from <i>The Art of War</i> by Sun Tzu, translated by Lionel Giles (1910).</p>
 </div></footer>
 <script type="module" src="tzu.js"></script>

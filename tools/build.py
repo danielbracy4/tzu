@@ -12,7 +12,7 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
            "%3Crect x='4' y='4' width='56' height='56' rx='8' fill='%23f4e7cc' stroke='%23c8321f' stroke-width='5'/%3E"
            "%3Ctext x='32' y='47' font-size='40' text-anchor='middle' fill='%23c8321f' font-family='serif'%3E%E5%AD%90%3C/text%3E%3C/svg%3E")
 
-NAV = [("rules.html", "Rules"), ("strategy.html", "Strategy"), ("set.html", "Make a set"), ("experiment.html", "Experimental"), ("play.html", "Play")]
+NAV = [("rules.html", "Rules"), ("strategy.html", "Strategy"), ("set.html", "Make a set"), ("play.html", "Play")]
 
 
 def head(file, title, desc):
@@ -86,7 +86,7 @@ def pagehead(big, title, intro, fill, compact=False):
 FOOTER = """<footer><div class="wrap">
   <a class="brand" href="index.html" aria-label="Tzu home"><span class="seal" aria-hidden="true">子</span>Tzu</a>
   <p class="tagline">A game of sowing and siege for two players.</p>
-  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="experiment.html">Experimental</a><a href="play.html">Play</a><a href="feedback.html">Feedback</a><a href="privacy.html">Privacy</a></div>
+  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="play.html">Play</a><a href="feedback.html">Feedback</a><a href="privacy.html">Privacy</a></div>
   <p class="fine">Quotations from <i>The Art of War</i> by Sun Tzu, translated by Lionel Giles (1910).</p>
 </div></footer>
 <script type="module" src="tzu.js"></script>
@@ -150,7 +150,7 @@ def play_section(variants="classic", extra=""):
       <button id="reset">New game</button>
     </div>
   </div>
-  <div class="howto">
+  <div class="howto" id="howto">
     <p><b>Pick a stack.</b> Your stacks have a dashed gold ring. Tap one to see where it can go.</p>
     <p><b>Pick a square.</b> Arrows show the direction. Red tags mean a capture, green a chain.</p>
     <p><b>Chains.</b> After a chain, sow the same stack again in any direction, or tap it again to stop. Each player gets one undo per game.</p>
@@ -230,13 +230,38 @@ PAGES["rules.html"] = ("Rules", "The rules of Tzu, a two-player game of sowing s
       </div>
     </div>
   </div>
+  <div class="win" style="margin-top:24px">
+    <div>
+      <h3><span aria-hidden="true">倍</span>Tzu · 40 stones</h3>
+      <p style="margin:0">The same rules with a bigger army: each player gets a second camp of 1, 2, 4, 2, 1 in their other near corner, for 20 stones a side. Pick it from the Game menu on the Play page.</p>
+    </div>
+    <div>
+      <h3><span aria-hidden="true">播</span>Mancala</h3>
+      <ol>
+        <li>Each player has 6 pits with 4 seeds each, and a store on their right.</li>
+        <li>Pick up all the seeds in one of your pits and sow them counterclockwise, one per pit, into your own store but never your opponent's.</li>
+        <li>Last seed in your store: take another turn.</li>
+        <li>Last seed in one of your own empty pits: capture it and all the seeds in the pit opposite.</li>
+        <li>When one side runs out of seeds, the other side's seeds go to their owner's store. Most seeds wins.</li>
+      </ol>
+    </div>
+  </div>
   <p style="margin:36px 0 0;display:flex;flex-wrap:wrap;gap:12px"><a class="btn go" href="play.html?learn" style="color:var(--dark)">Try the one-minute lesson</a><a class="btn" href="play.html" style="color:var(--ink)">Play a game</a></p>
 </div></section>
 </main>
 """)
 
-PAGES["play.html"] = ("Play", "Play Tzu with a friend on one screen, against the computer, or online with a friend on another device.", pagehead(
-    "弈", "Play Tzu", "Tap one of your stacks. Glowing squares show where its last stone will land, and labels warn you of a chain or a capture.", "var(--lac)", compact=True) + play_section())
+PAGES["play.html"] = ("Play", "Play Tzu (20 or 40 stones) or classic Mancala with a friend on one screen, against the computer, or online with a friend on another device.", pagehead(
+    "弈", "Play", "Choose a game and an opponent: Tzu with 20 or 40 stones, or classic Mancala. Against a friend, the computer, or online.", "var(--lac)", compact=True) + play_section("classic", """      <div id="gameRow">
+        <label class="lab" for="gameSel">Game</label>
+        <select id="gameSel" class="gamesel">
+          <option value="classic">Tzu · 20 stones</option>
+          <option value="four">Tzu · 40 stones</option>
+          <option value="mancala">Mancala</option>
+        </select>
+        <p class="hint" id="gameInfo"></p>
+      </div>
+"""))
 PAGES["strategy.html"] = ("Strategy", "Four strategy lessons for Tzu in the spirit of Sun Tzu: count before you sow, build chains not towers, stand where they can't strike, and offer bait.", pagehead(
     "兵", "The art of Tzu", "Sun Tzu taught that battles are won before they're fought, by the side that calculates more. Four lessons for the board.", "var(--lac)") + """<main>
 <section><div class="wrap">
@@ -307,14 +332,6 @@ PAGES["privacy.html"] = ("Privacy", "How the Tzu website handles your informatio
 </main>
 """)
 
-PAGES["experiment.html"] = ("Experimental", "Experimental versions of Tzu: try new starting setups and rule changes without changing the main game.", pagehead(
-    "試", "Experimental", "A testing ground for new setups and rules. Games here never change the main game, and the computer, friend and online modes all work.", "var(--lac)", compact=True) + play_section("four,classic", """      <div id="variantRow">
-        <p class="lab" id="variantLab" style="margin-bottom:8px">Experiment</p>
-        <div class="seg" id="variantSeg" role="group" aria-labelledby="variantLab"></div>
-        <p class="hint" id="variantInfo"></p>
-      </div>
-"""))
-
 PAGES["404.html"] = ("Page not found", "This page doesn't exist on the Tzu website.", """<main>
 <section class="lost"><div class="wrap">
   <div class="big" aria-hidden="true">迷</div>
@@ -330,7 +347,7 @@ for file, (title, desc, body) in PAGES.items():
     if file == "404.html":
         # Netlify serves 404.html at any missing path, so links must be absolute
         html = html.replace('href="style.css"', 'href="/style.css"').replace('src="tzu.js"', 'src="/tzu.js"')
-        for f in ["index.html", "rules.html", "strategy.html", "set.html", "experiment.html", "play.html", "feedback.html", "privacy.html"]:
+        for f in ["index.html", "rules.html", "strategy.html", "set.html", "play.html", "feedback.html", "privacy.html"]:
             html = html.replace(f'href="{f}"', f'href="/{f}"')
     (SITE / file).write_text(html, encoding="utf-8")
     print("wrote", file)

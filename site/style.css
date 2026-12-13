@@ -82,6 +82,19 @@ button.cell:hover{filter:brightness(1.12)}
 .d.p1{background:radial-gradient(circle at 38% 28%,#8a8a90,#3a3a3e 45%,#0b0b0c);box-shadow:0 3px 0 rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,240,210,.35)}
 .h{position:absolute;top:0;right:0;font:700 clamp(10px,2.2vw,13px)/1 'Noto Serif SC',serif;background:var(--paper);color:var(--cin);border-radius:99px;padding:3px 6px;z-index:3;box-shadow:0 1px 2px rgba(0,0,0,.4)}
 
+/* --- Mancala board --- */
+.board.mancala{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));aspect-ratio:8/2.6;gap:clamp(4px,1vw,8px)}
+.board.mancala .cell{aspect-ratio:auto}
+.board.mancala .store{border-radius:40px/60px;background:radial-gradient(ellipse at 50% 40%,var(--well) 0 55%,#1a0905 100%)}
+.board.mancala .pit.own::after{inset:-4px;border-radius:999px}
+.sl{position:absolute;left:50%;top:7%;transform:translateX(-50%);font:600 clamp(9px,1.6vw,12px)/1 'Noto Serif SC',serif;color:var(--soft);opacity:.85;z-index:2;white-space:nowrap}
+.bead{position:absolute;width:15%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);box-shadow:inset -1px -2px 2px rgba(0,0,0,.35),inset 1px 1px 1px rgba(255,255,255,.5),0 1px 1px rgba(0,0,0,.4)}
+.store .bead{width:22%}
+.mc{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);font:700 clamp(11px,2vw,14px)/1 'Noto Serif SC',serif;color:var(--paper);background:rgba(0,0,0,.45);border-radius:99px;padding:2px 6px;z-index:2}
+.store .mc{font-size:clamp(14px,2.6vw,20px);bottom:6%}
+.gamesel{font:600 17px/1.2 'Noto Serif SC',serif;width:100%;min-height:48px;margin-top:8px;padding:0 40px 0 14px;border-radius:4px;border:2px solid var(--gold);background:var(--gold);color:var(--dark);cursor:pointer;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dark) 50%),linear-gradient(135deg,var(--dark) 50%,transparent 50%);background-position:calc(100% - 22px) 52%,calc(100% - 16px) 52%;background-size:6px 6px;background-repeat:no-repeat}
+.gamesel:focus-visible{outline:3px solid var(--paper);outline-offset:2px}
+
 /* --- home --- */
 .hero{position:relative;overflow:hidden;background:var(--red);padding:clamp(36px,6vw,72px) 0 clamp(90px,12vw,140px)}
 .hero .wrap{position:relative;z-index:1;display:grid;gap:clamp(28px,5vw,56px);grid-template-columns:minmax(0,1fr);align-items:center}
