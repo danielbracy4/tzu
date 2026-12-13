@@ -12,9 +12,17 @@ export const step = (i, d) => {
   return r < 0 || r >= N || c < 0 || c >= N ? -1 : r * N + c;
 };
 export const count = (b, p) => b.reduce((a, c) => a + (c && c.o === p ? c.n : 0), 0);
-export function startBoard() {
+// Starting layouts. 'classic' is the real game; the others are experiments (see experiment.html).
+// Each camp lists Jade's [cell, stones]; Onyx always gets the same layout rotated half a turn.
+const mirror = ([i, n]) => [Math.floor(i / N) * N + (N - 1 - i % N), n]; // flip left to right
+export const VARIANTS = {
+  classic: { name: 'Classic', camp: CAMP },
+  four: { name: 'Four corners', camp: [...CAMP, ...CAMP.map(mirror)] }, // a second camp in the other near corner: 20 stones each
+};
+export const variantOf = v => (VARIANTS[v] ? v : 'classic');
+export function startBoard(v = 'classic') {
   const b = Array(N * N).fill(null);
-  CAMP.forEach(([i, n]) => { b[i] = { o: 0, n }; b[N * N - 1 - i] = { o: 1, n }; });
+  VARIANTS[variantOf(v)].camp.forEach(([i, n]) => { b[i] = { o: 0, n }; b[N * N - 1 - i] = { o: 1, n }; });
   return b;
 }
 
@@ -45,7 +53,7 @@ export const hasMove = (b, p) => b.some((c, i) => c && c.o === p && moves(b, p, 
 
 // turns counts finished turns. The game's very first move may not chain (this balances the first-move advantage).
 // undos marks whether each player has used their one undo this game.
-export const fresh = () => ({ b: startBoard(), turn: 0, cap: [0, 0], winner: null, why: '', last: [], msg: '', chainAt: null, chains: 0, took: false, quiet: 0, turns: 0, undos: [0, 0] });
+export const fresh = (v = 'classic') => ({ b: startBoard(v), variant: variantOf(v), turn: 0, cap: [0, 0], winner: null, why: '', last: [], msg: '', chainAt: null, chains: 0, took: false, quiet: 0, turns: 0, undos: [0, 0] });
 export const firstMove = S => S.turns === 0;
 
 export function endTurn(S) {

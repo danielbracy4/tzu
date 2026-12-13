@@ -21,7 +21,8 @@ Players take turns, Jade first. On your turn, move one of your stacks.
 | Path | Contents |
 |---|---|
 | `site/` | The website. `index`, `rules`, `play`, `strategy`, `set`, `feedback`, `privacy` and `404` pages |
-| `site/engine.js` | The rules engine, shared by the browser and the server |
+| `site/engine.js` | The rules engine, shared by the browser and the server. `VARIANTS` lists the starting setups |
+| `site/experiment.html` | Experimental page: the full game with experimental setups, never affecting the main game |
 | `site/ai.js` | The computer player, with Easy, Medium and Hard levels |
 | `site/tzu.js`, `site/style.css` | Page script (game, tutorial, online play, Sun Tzu sayings, usage counts) and styles |
 | `site/og.jpg` | Link preview image |
@@ -33,6 +34,12 @@ Players take turns, Jade first. On your turn, move one of your stacks.
 | `tools/build.py` | Builds the HTML pages from shared pieces. Edit this, then run `python3 tools/build.py` |
 | `tools/og.html`, `tools/make-og.py` | Source and renderer for the link preview image |
 | `tools/ai-match.mjs` | Plays the computer levels against each other (`node tools/ai-match.mjs`) |
+
+## Experiments
+
+The **Experimental** page plays the same game with other starting setups from `VARIANTS` in `site/engine.js`. To add one, add an entry to `VARIANTS`, add its description to `VARIANT_INFO` in `site/tzu.js`, and list it in the `play_section(...)` call for `experiment.html` in `tools/build.py`. Online games remember their setup, and rematches keep it. Current experiment:
+
+- **Four corners** (`four`): each player gets a second camp, mirrored into the other near corner, for 20 stones each (40 total).
 
 ## Online play
 

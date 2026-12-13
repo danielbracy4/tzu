@@ -12,7 +12,7 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
            "%3Crect x='4' y='4' width='56' height='56' rx='8' fill='%23f4e7cc' stroke='%23c8321f' stroke-width='5'/%3E"
            "%3Ctext x='32' y='47' font-size='40' text-anchor='middle' fill='%23c8321f' font-family='serif'%3E%E5%AD%90%3C/text%3E%3C/svg%3E")
 
-NAV = [("rules.html", "Rules"), ("strategy.html", "Strategy"), ("set.html", "Make a set"), ("play.html", "Play")]
+NAV = [("rules.html", "Rules"), ("strategy.html", "Strategy"), ("set.html", "Make a set"), ("experiment.html", "Experimental"), ("play.html", "Play")]
 
 
 def head(file, title, desc):
@@ -48,12 +48,13 @@ def head(file, title, desc):
 
 
 def nav(cur):
-    links = "".join(
-        f'<a href="{f}"{" class=\"cta\"" if f == "play.html" else ""}{" aria-current=\"page\"" if f == cur else ""}>{n}</a>'
-        for f, n in NAV)
+    cur_attr = lambda f: ' aria-current="page"' if f == cur else ""
+    links = "".join(f'<a href="{f}"{cur_attr(f)}>{n}</a>' for f, n in NAV if f != "play.html")
+    # Play sits outside the scrolling links so it's always visible on phones
     return f"""<nav aria-label="Main"><div class="wrap">
   <a class="brand" href="index.html" aria-label="Tzu home"><span class="seal" aria-hidden="true">子</span>Tzu</a>
   <div class="links">{links}</div>
+  <a class="cta" href="play.html"{cur_attr("play.html")}>Play</a>
 </div></nav>
 """
 
@@ -85,13 +86,79 @@ def pagehead(big, title, intro, fill, compact=False):
 FOOTER = """<footer><div class="wrap">
   <a class="brand" href="index.html" aria-label="Tzu home"><span class="seal" aria-hidden="true">子</span>Tzu</a>
   <p class="tagline">A game of sowing and siege for two players.</p>
-  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="play.html">Play</a><a href="feedback.html">Feedback</a><a href="privacy.html">Privacy</a></div>
+  <div class="links"><a href="rules.html">Rules</a><a href="strategy.html">Strategy</a><a href="set.html">Make a set</a><a href="experiment.html">Experimental</a><a href="play.html">Play</a><a href="feedback.html">Feedback</a><a href="privacy.html">Privacy</a></div>
   <p class="fine">Quotations from <i>The Art of War</i> by Sun Tzu, translated by Lionel Giles (1910).</p>
 </div></footer>
 <script type="module" src="tzu.js"></script>
 </body>
 </html>
 """
+
+
+def play_section(variants="classic", extra=""):
+    """The game: board, controls and status. variants lists the starting setups this page offers."""
+    return """<main>
+<section class="playwrap"><div class="wrap">
+  <div class="play">
+    <div class="housing"><span class="fr t" aria-hidden="true">天</span><div class="board" id="board" data-variants="{variants}"></div><span class="fr b" aria-hidden="true">地</span></div>
+    <div class="modes panel">
+{extra}      <button id="learnBtn" class="learn">New to Tzu? Learn in one minute</button>
+      <div id="tutBox" class="tut" hidden>
+        <div class="dots" id="tutDots" aria-hidden="true"></div>
+        <p class="lab" id="tutStep"></p>
+        <div class="row2"><button id="tutNext" class="go" hidden>Next lesson</button><button id="tutExit">Exit lesson</button></div>
+      </div>
+      <div id="oppRow">
+        <p class="lab" id="oppLab" style="margin-bottom:8px">Opponent</p>
+        <div class="seg" role="group" aria-labelledby="oppLab"><button id="vsFriend" aria-pressed="true">Friend here</button><button id="vsAI" aria-pressed="false">Computer</button><button id="vsOnline" aria-pressed="false">Online</button></div>
+      </div>
+      <div id="sideRow" hidden>
+        <p class="lab" id="sideLab" style="margin-bottom:8px">You play</p>
+        <div class="seg" role="group" aria-labelledby="sideLab"><button id="sideJ">Jade · first</button><button id="sideO">Onyx</button><button id="sideR">Random</button></div>
+      </div>
+      <div id="levelRow" hidden>
+        <p class="lab" id="levelLab" style="margin-bottom:8px">Difficulty</p>
+        <div class="seg" role="group" aria-labelledby="levelLab"><button id="lv_easy">Easy</button><button id="lv_medium">Medium</button><button id="lv_hard">Hard</button></div>
+        <p class="hint" id="levelHint"></p>
+      </div>
+      <div id="online" class="online" hidden>
+        <div id="olStart" class="online">
+          <p>Create a game and send your friend the link, or enter the code they sent you. Sides are picked at random.</p>
+          <div><button id="olCreate" class="go">Create a game</button></div>
+          <form id="olJoin"><label for="olCode">Join with a code</label><input id="olCode" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"><button type="submit">Join</button></form>
+        </div>
+        <div id="olGame" class="online" hidden>
+          <p>Game code <b id="olCodeShow" class="code"></b> · You play <b id="olYou"></b></p>
+          <p id="olPresence" class="presence" role="status" hidden></p>
+          <p id="olOfferMsg" class="offer" role="status" hidden></p>
+          <div class="row2">
+            <button id="olAccept" class="go" hidden>Accept draw</button><button id="olDecline" hidden>Decline</button><button id="olWithdraw" hidden>Withdraw offer</button>
+            <button id="olClaim" class="go" hidden>Claim the win</button>
+            <button id="olUndo" hidden>Undo my turn</button>
+            <button id="olOffer" hidden>Offer a draw</button><button id="olResign" hidden>Resign</button>
+          </div>
+          <div class="row2"><button id="olCopy">Copy invite link</button><button id="olLeave">Leave game</button></div>
+        </div>
+        <p id="olMsg" class="olmsg" role="status"></p>
+      </div>
+    </div>
+    <div class="statusbox"><div id="status" role="status"></div><div id="clock"></div></div>
+    <div class="players" id="players"></div>
+    <div class="actions" id="actions">
+      <button id="stop" class="go" hidden>Stop chain</button>
+      <button id="undo">Undo</button>
+      <button id="reset">New game</button>
+    </div>
+  </div>
+  <div class="howto">
+    <p><b>Pick a stack.</b> Your stacks have a dashed gold ring. Tap one to see where it can go.</p>
+    <p><b>Pick a square.</b> Arrows show the direction. Red tags mean a capture, green a chain.</p>
+    <p><b>Chains.</b> After a chain, sow the same stack again in any direction, or tap it again to stop. Each player gets one undo per game.</p>
+  </div>
+</div></section>
+</main>
+""".replace("{variants}", variants).replace("{extra}", extra)
+
 
 PAGES = {}
 
@@ -169,68 +236,7 @@ PAGES["rules.html"] = ("Rules", "The rules of Tzu, a two-player game of sowing s
 """)
 
 PAGES["play.html"] = ("Play", "Play Tzu with a friend on one screen, against the computer, or online with a friend on another device.", pagehead(
-    "弈", "Play Tzu", "Tap one of your stacks. Glowing squares show where its last stone will land, and labels warn you of a chain or a capture.", "var(--lac)", compact=True) + """<main>
-<section class="playwrap"><div class="wrap">
-  <div class="play">
-    <div class="housing"><span class="fr t" aria-hidden="true">天</span><div class="board" id="board"></div><span class="fr b" aria-hidden="true">地</span></div>
-    <div class="modes panel">
-      <button id="learnBtn" class="learn">New to Tzu? Learn in one minute</button>
-      <div id="tutBox" class="tut" hidden>
-        <div class="dots" id="tutDots" aria-hidden="true"></div>
-        <p class="lab" id="tutStep"></p>
-        <div class="row2"><button id="tutNext" class="go" hidden>Next lesson</button><button id="tutExit">Exit lesson</button></div>
-      </div>
-      <div id="oppRow">
-        <p class="lab" id="oppLab" style="margin-bottom:8px">Opponent</p>
-        <div class="seg" role="group" aria-labelledby="oppLab"><button id="vsFriend" aria-pressed="true">Friend here</button><button id="vsAI" aria-pressed="false">Computer</button><button id="vsOnline" aria-pressed="false">Online</button></div>
-      </div>
-      <div id="sideRow" hidden>
-        <p class="lab" id="sideLab" style="margin-bottom:8px">You play</p>
-        <div class="seg" role="group" aria-labelledby="sideLab"><button id="sideJ">Jade · first</button><button id="sideO">Onyx</button><button id="sideR">Random</button></div>
-      </div>
-      <div id="levelRow" hidden>
-        <p class="lab" id="levelLab" style="margin-bottom:8px">Difficulty</p>
-        <div class="seg" role="group" aria-labelledby="levelLab"><button id="lv_easy">Easy</button><button id="lv_medium">Medium</button><button id="lv_hard">Hard</button></div>
-        <p class="hint" id="levelHint"></p>
-      </div>
-      <div id="online" class="online" hidden>
-        <div id="olStart" class="online">
-          <p>Create a game and send your friend the link, or enter the code they sent you. Sides are picked at random.</p>
-          <div><button id="olCreate" class="go">Create a game</button></div>
-          <form id="olJoin"><label for="olCode">Join with a code</label><input id="olCode" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"><button type="submit">Join</button></form>
-        </div>
-        <div id="olGame" class="online" hidden>
-          <p>Game code <b id="olCodeShow" class="code"></b> · You play <b id="olYou"></b></p>
-          <p id="olPresence" class="presence" role="status" hidden></p>
-          <p id="olOfferMsg" class="offer" role="status" hidden></p>
-          <div class="row2">
-            <button id="olAccept" class="go" hidden>Accept draw</button><button id="olDecline" hidden>Decline</button><button id="olWithdraw" hidden>Withdraw offer</button>
-            <button id="olClaim" class="go" hidden>Claim the win</button>
-            <button id="olUndo" hidden>Undo my turn</button>
-            <button id="olOffer" hidden>Offer a draw</button><button id="olResign" hidden>Resign</button>
-          </div>
-          <div class="row2"><button id="olCopy">Copy invite link</button><button id="olLeave">Leave game</button></div>
-        </div>
-        <p id="olMsg" class="olmsg" role="status"></p>
-      </div>
-    </div>
-    <div class="statusbox"><div id="status" role="status"></div><div id="clock"></div></div>
-    <div class="players" id="players"></div>
-    <div class="actions" id="actions">
-      <button id="stop" class="go" hidden>Stop chain</button>
-      <button id="undo">Undo</button>
-      <button id="reset">New game</button>
-    </div>
-  </div>
-  <div class="howto">
-    <p><b>Pick a stack.</b> Your stacks have a dashed gold ring. Tap one to see where it can go.</p>
-    <p><b>Pick a square.</b> Arrows show the direction. Red tags mean a capture, green a chain.</p>
-    <p><b>Chains.</b> After a chain, sow the same stack again in any direction, or tap it again to stop. Each player gets one undo per game.</p>
-  </div>
-</div></section>
-</main>
-""")
-
+    "弈", "Play Tzu", "Tap one of your stacks. Glowing squares show where its last stone will land, and labels warn you of a chain or a capture.", "var(--lac)", compact=True) + play_section())
 PAGES["strategy.html"] = ("Strategy", "Four strategy lessons for Tzu in the spirit of Sun Tzu: count before you sow, build chains not towers, stand where they can't strike, and offer bait.", pagehead(
     "兵", "The art of Tzu", "Sun Tzu taught that battles are won before they're fought, by the side that calculates more. Four lessons for the board.", "var(--lac)") + """<main>
 <section><div class="wrap">
@@ -301,6 +307,14 @@ PAGES["privacy.html"] = ("Privacy", "How the Tzu website handles your informatio
 </main>
 """)
 
+PAGES["experiment.html"] = ("Experimental", "Experimental versions of Tzu: try new starting setups and rule changes without changing the main game.", pagehead(
+    "試", "Experimental", "A testing ground for new setups and rules. Games here never change the main game, and the computer, friend and online modes all work.", "var(--lac)", compact=True) + play_section("four,classic", """      <div id="variantRow">
+        <p class="lab" id="variantLab" style="margin-bottom:8px">Experiment</p>
+        <div class="seg" id="variantSeg" role="group" aria-labelledby="variantLab"></div>
+        <p class="hint" id="variantInfo"></p>
+      </div>
+"""))
+
 PAGES["404.html"] = ("Page not found", "This page doesn't exist on the Tzu website.", """<main>
 <section class="lost"><div class="wrap">
   <div class="big" aria-hidden="true">迷</div>
@@ -316,7 +330,7 @@ for file, (title, desc, body) in PAGES.items():
     if file == "404.html":
         # Netlify serves 404.html at any missing path, so links must be absolute
         html = html.replace('href="style.css"', 'href="/style.css"').replace('src="tzu.js"', 'src="/tzu.js"')
-        for f in ["index.html", "rules.html", "strategy.html", "set.html", "play.html", "feedback.html", "privacy.html"]:
+        for f in ["index.html", "rules.html", "strategy.html", "set.html", "experiment.html", "play.html", "feedback.html", "privacy.html"]:
             html = html.replace(f'href="{f}"', f'href="/{f}"')
     (SITE / file).write_text(html, encoding="utf-8")
     print("wrote", file)

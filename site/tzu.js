@@ -1,5 +1,5 @@
 // Tzu website script: rule diagrams, the self-playing demo, and the game (local, computer and online).
-import { N, NAMES, QUIET, LOW, DIRS, count, startBoard, sow, moves, hasMove, fresh, firstMove, applySow, applyStop } from './engine.js';
+import { N, NAMES, QUIET, LOW, DIRS, VARIANTS, count, startBoard, sow, moves, hasMove, fresh, firstMove, applySow, applyStop } from './engine.js';
 import { choose } from './ai.js';
 
 const $ = id => document.getElementById(id);
@@ -115,7 +115,14 @@ if ($('demo')) {
 
 /* --- the game --- */
 if ($('board')) {
-  let S = fresh(), hist = [], sel = null, view = null, playing = false;
+  // Which starting setups this page offers: the Play page has only 'classic'; the Experimental page lists its experiments.
+  const PAGE_VARIANTS = ($('board').dataset.variants || 'classic').split(',');
+  let variant = PAGE_VARIANTS[0];
+  const VARIANT_INFO = {
+    classic: 'The real game: one camp each, 10 stones a side. Here for comparison.',
+    four: 'Each player starts with two camps, one in each near corner: 20 stones a side, 40 in total. The armies start touching on the left and right edges. In computer tests, Onyx (moving second) wins about 6 games in 10.',
+  };
+  let S = fresh(variant), hist = [], sel = null, view = null, playing = false;
   let mode = 'local'; // 'local' | 'ai' | 'online'
   let side = 'J', aiSeat = 1; // against the computer: your choice (J, O or R) and the computer's seat
   const LV = ['easy', 'medium', 'hard'], LVNAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
@@ -138,7 +145,7 @@ if ($('board')) {
   const bothSeated = () => OL.seats[0] && OL.seats[1];
   // usage counts: one ping when a game starts and one when it ends
   let startSent = false, endSent = false;
-  const modeTag = () => mode === 'local' ? 'friend' : mode === 'ai' ? `computer_${level}` : 'online';
+  const modeTag = () => (mode === 'local' ? 'friend' : mode === 'ai' ? `computer_${level}` : 'online') + (S.variant && S.variant !== 'classic' ? '_' + S.variant : '');
   function track() {
     if (mode === 'learn') return;
     if (S.turns === 0) startSent = false;
@@ -228,7 +235,7 @@ if ($('board')) {
   async function olCreate() {
     OL.busy = true; OL.err = ''; render();
     try {
-      const { data } = await api({}, '/api/new');
+      const { data } = await api({ variant }, '/api/new');
       Object.assign(OL, { code: data.code, token: data.token, you: data.you, v: -1 });
       saveSeat(); setURL(data.code); receive(data, false); startPolling();
       ping('online_create');
@@ -275,7 +282,7 @@ if ($('board')) {
   function olLeave() {
     clearInterval(OL.timer);
     Object.assign(OL, { code: null, token: null, you: -1, v: -1, seats: [false, false], offer: null, away: [null, null], err: '', confirmResign: false });
-    setURL(null); S = fresh(); sel = null; render();
+    setURL(null); S = fresh(variant); sel = null; render();
   }
   const ago = s => s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} minute${s < 120 ? '' : 's'}`;
   // Presence, draw offers, resign and claim controls for the online panel.
@@ -435,7 +442,7 @@ if ($('board')) {
     const online = mode === 'online';
     $('tutBox').hidden = !learn;
     $('oppRow').hidden = learn;
-    $('learnBtn').hidden = learn;
+    $('learnBtn').hidden = learn || variant !== 'classic';
     if (learn) {
       $('tutStep').textContent = `Lesson ${tut.i + 1} of ${TUT.length}: ${TUT[tut.i].title}`;
       $('tutNext').hidden = !tut.done || playing;
@@ -460,6 +467,10 @@ if ($('board')) {
     $('reset').hidden = online && !(OL.code && OL.you >= 0 && S.winner !== null);
     ['vsFriend', 'vsAI', 'vsOnline'].forEach((id, k) => $(id).setAttribute('aria-pressed', mode === ['local', 'ai', 'online'][k]));
     $('sideRow').hidden = $('levelRow').hidden = mode !== 'ai';
+    if ($('variantSeg')) {
+      $('variantSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === variant));
+      $('variantInfo').textContent = VARIANT_INFO[variant] || '';
+    }
     let learned = false;
     try { learned = !!localStorage.getItem('tzu:learned'); } catch { }
     $('learnBtn').classList.toggle('fresh', !learned);
@@ -471,7 +482,7 @@ if ($('board')) {
 
   function setMode(m) {
     if (mode === 'online' && m !== 'online' && OL.code) olLeave();
-    mode = m; S = fresh(); hist = []; sel = null; OL.err = ''; pickSides(); render();
+    mode = m; S = fresh(variant); hist = []; sel = null; OL.err = ''; pickSides(); render();
   }
 
   $('board').addEventListener('click', e => { const c = e.target.closest('.cell'); if (c) click(+c.dataset.i); });
@@ -487,7 +498,7 @@ if ($('board')) {
     S.msg = `${NAMES[u.by]} took back a turn.`;
     sel = null; render();
   });
-  const newGame = () => { S = fresh(); hist = []; sel = null; pickSides(); render(); };
+  const newGame = () => { S = fresh(variant); hist = []; sel = null; pickSides(); render(); };
   $('reset').addEventListener('click', () => { if (playing) return; if (mode === 'online') olRematch(); else newGame(); });
   ['sideJ', 'sideO', 'sideR'].forEach((id, k) => $(id).addEventListener('click', () => { if (playing) return; side = 'JOR'[k]; newGame(); }));
   LV.forEach(l => $('lv_' + l).addEventListener('click', () => {
@@ -497,6 +508,17 @@ if ($('board')) {
     newGame();
   }));
   $('vsFriend').addEventListener('click', () => setMode('local'));
+  // Experimental page: switch between setups (starts a new game; leaves any online game)
+  if ($('variantSeg')) {
+    $('variantSeg').innerHTML = PAGE_VARIANTS.map(v => `<button data-v="${v}">${VARIANTS[v].name}</button>`).join('');
+    $('variantSeg').addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b || playing || b.dataset.v === variant) return;
+      variant = b.dataset.v;
+      if (mode === 'online' && OL.code) olLeave();
+      newGame();
+    });
+  }
   $('learnBtn').addEventListener('click', startTutorial);
   $('tutNext').addEventListener('click', lessonNext);
   $('tutExit').addEventListener('click', () => setMode('local'));

@@ -119,7 +119,7 @@ export default async (req: Request) => {
       }
       case "rematch":
         if (g.S.winner === null) return respond(409, { error: "The game isn't over yet." });
-        g.S = fresh();
+        g.S = fresh(g.S.variant); // same setup as the game just played
         g.t.reverse(); // swap sides so the other player moves first
         g.offer = null; g.last = null; g.prev = null; g.turnStart = null;
         return commit();

@@ -1,12 +1,14 @@
-// Creates an online Tzu game: POST /api/new  ->  { code, token, ... }
+// Creates an online Tzu game: POST /api/new {variant?}  ->  { code, token, ... }
+// variant picks the starting setup (see VARIANTS in site/engine.js); unknown values fall back to classic.
 // Kept separate from /api/game so it can have a much stricter rate limit.
 import type { Config } from "@netlify/functions";
 import { away, create, markSeen, newCode, newGame, reply, view } from "../lib/games.mts";
 
 export default async (req: Request) => {
   try {
+    const body = await req.json().catch(() => ({}));
     const token = crypto.randomUUID();
-    const g = newGame(token);
+    const g = newGame(token, typeof body?.variant === "string" ? body.variant : "classic");
     for (let tries = 0; tries < 5; tries++) {
       const code = newCode();
       if (await create(code, g)) {

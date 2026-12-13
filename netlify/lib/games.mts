@@ -1,6 +1,6 @@
 // Shared storage and helpers for Tzu online games (used by the functions in netlify/functions/).
 import { getStore } from "@netlify/blobs";
-import { fresh } from "../../site/engine.js";
+import { fresh, variantOf } from "../../site/engine.js";
 
 export type Game = {
   S: any;               // game state (see site/engine.js)
@@ -25,10 +25,10 @@ const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I to avoid mix-
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), (x) => CHARS[x % CHARS.length]).join("");
 export const cleanCode = (c: unknown) => String(c ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 
-export function newGame(token: string): Game {
+export function newGame(token: string, variant = "classic"): Game {
   // The creator gets a random side; the friend who joins takes the other.
   const t: (string | null)[] = crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? [null, token] : [token, null];
-  return { S: fresh(), v: 0, t, last: null, offer: null, created: Date.now(), updated: Date.now() };
+  return { S: fresh(variantOf(variant)), v: 0, t, last: null, offer: null, created: Date.now(), updated: Date.now() };
 }
 
 export async function load(code: string) {
